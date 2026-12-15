@@ -1,0 +1,16 @@
+{
+  "id": "announcement",
+  "name": "Announcement",
+  "category": "announcement",
+  "description": "General announcement: logo top-left, label chip with an icon, big two-tone headline, accent rule, and a card with a short supporting line and an optional plain-text call to action. Layered wash, glows, a corner ring and a texture keep the background rich; the text zone stays calm.",
+  "aiHints": "Use for news, launches, updates, openings, milestones and any short message that needs one strong headline. Wrap the key words of the headline in *stars* for the accent colour. The call to action is plain text (e.g. \"Learn more at example.com\"), never a button; turn it off when there's nothing to do.",
+  "slots": [
+    { "key": "eyebrow", "type": "text", "label": "Label", "default": "Announcement", "maxChars": 28 },
+    { "key": "eyebrowIcon", "type": "icon", "label": "Label icon", "default": "megaphone" },
+    { "key": "headline", "type": "textarea", "label": "Headline", "default": "Something *new* is\ncoming your way", "maxChars": 48, "help": "Wrap words in *stars* for the accent colour; new line for a line break" },
+    { "key": "subtext", "type": "textarea", "label": "Supporting text", "default": "A short line with the one detail people need to know, written in plain, friendly words.", "maxChars": 150 },
+    { "key": "showCta", "type": "toggle", "label": "Show call to action", "default": true },
+    { "key": "cta", "type": "text", "label": "Call to action (plain text)", "default": "Find out more on our website", "maxChars": 40 },
+    { "key": "texture", "type": "select", "label": "Background texture", "options": ["network", "lines", "particles"], "default": "network" }
+  ]
+}

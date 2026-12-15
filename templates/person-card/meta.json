@@ -1,0 +1,18 @@
+{
+  "id": "person-card",
+  "name": "Person Card",
+  "category": "people",
+  "description": "Speaker / team member card: logo top-left, label chip, the person's name (up to two lines), role and company, an accent rule and a card with their talk topic and session details. Large rounded photo on the right (on top in Story) with an offset accent frame.",
+  "aiHints": "Use for speaker announcements, new team members, hosts, panelists or any single person. Uses the standard people slots: name, role, company, topic (talk title, up to ~90 characters), session (day/time/track), photo, series (e.g. \"Speaker 02 / 07\"). Leave topic or session empty to hide them; turn showTopic off for posts that aren't about a talk.",
+  "slots": [
+    { "key": "eyebrow", "type": "text", "label": "Label", "default": "Featured speaker", "maxChars": 28 },
+    { "key": "series", "type": "text", "label": "Series (optional)", "default": "", "maxChars": 20, "help": "e.g. Speaker 02 / 07" },
+    { "key": "name", "type": "text", "label": "Name", "default": "Jordan Lee", "maxChars": 30 },
+    { "key": "role", "type": "text", "label": "Role", "default": "Product Designer", "maxChars": 40 },
+    { "key": "company", "type": "text", "label": "Company", "default": "Northwind Studio", "maxChars": 36 },
+    { "key": "showTopic", "type": "toggle", "label": "Show topic card", "default": true },
+    { "key": "topic", "type": "textarea", "label": "Topic / talk title", "default": "Designing calm interfaces for busy people", "maxChars": 90 },
+    { "key": "session", "type": "text", "label": "Session", "default": "Day 1 · 10:30 AM · Main stage", "maxChars": 40 },
+    { "key": "photo", "type": "image", "label": "Photo", "default": "", "assetFolder": "photos/people" }
+  ]
+}

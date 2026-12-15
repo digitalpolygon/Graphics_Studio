@@ -1,0 +1,12 @@
+[
+  { "id": "announcement", "name": "Announcement" },
+  { "id": "event",        "name": "Event" },
+  { "id": "product",      "name": "Product & Launch" },
+  { "id": "promotion",    "name": "Offer & Promotion" },
+  { "id": "people",       "name": "People & Speakers" },
+  { "id": "quote",        "name": "Quote & Testimonial" },
+  { "id": "tips",         "name": "Tips & Education" },
+  { "id": "hiring",       "name": "Hiring" },
+  { "id": "partners",     "name": "Partners" },
+  { "id": "community",    "name": "Community" }
+]

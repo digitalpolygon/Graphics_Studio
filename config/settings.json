@@ -1,0 +1,48 @@
+{
+  "sizes": [
+    {
+      "id": "li-square",
+      "label": "LinkedIn post",
+      "width": 1200,
+      "height": 1200
+    },
+    {
+      "id": "ig-portrait",
+      "label": "Instagram portrait",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "id": "li-landscape",
+      "label": "LinkedIn landscape",
+      "width": 1200,
+      "height": 627
+    },
+    {
+      "id": "story",
+      "label": "Story",
+      "width": 1080,
+      "height": 1920
+    },
+    {
+      "id": "size-mwg31jxj",
+      "label": "Blog Page",
+      "width": 2048,
+      "height": 768,
+      "kind": "blog"
+    }
+  ],
+  "defaultSize": "li-square",
+  "variations": [
+    "light",
+    "dark"
+  ],
+  "exportScale": 2,
+  "jpgQuality": 92,
+  "selfReview": true,
+  "effort": {
+    "generate": "high",
+    "review": "medium"
+  },
+  "activeBrand": "sample-brand"
+}

@@ -1,0 +1,80 @@
+/* Event Date: headline plus an info card with a calendar tile and icon-badge facts; optional social bar. */
+.tpl-event-date .ed-tx{--tx-opacity:.9}
+.tpl-event-date .ed-tx2{--tx-opacity:.7}
+.tpl-event-date .ed-glow{right:-20cqmin;top:-18cqmin;--glow-size:76cqmin}
+.tpl-event-date .ed-glow2{left:-26cqmin;bottom:-20cqmin;--glow-size:62cqmin}
+
+.tpl-event-date .ed-logo{position:absolute;top:var(--pad);left:var(--pad)}
+.tpl-event-date .ed-logo .lockup{--logo-w:28cqmin}
+
+.tpl-event-date .ed-main{--bar:0cqmin;position:absolute;left:var(--pad);right:var(--pad);top:22cqh;bottom:calc(var(--pad) + var(--bar));
+  display:flex;flex-direction:column;justify-content:space-between;gap:4cqmin}
+.tpl-event-date .ed-main.with-bar{--bar:8.5cqmin}
+
+.tpl-event-date .ed-eyebrow{display:flex;align-items:center;gap:1.6cqmin;font:700 2.1cqmin/1 var(--f-heading);letter-spacing:.16em;text-transform:uppercase;
+  color:var(--ink);white-space:nowrap}
+.tpl-event-date .ed-eyebrow::before{content:"";width:5cqmin;height:max(3px,.6cqmin);border-radius:1cqmin;background:var(--rule);flex:none}
+.tpl-event-date .ed-headline{margin-top:2.6cqmin;max-width:86cqw;font:800 8.4cqmin/1.04 var(--f-display);color:var(--ink);letter-spacing:-.025em}
+
+.tpl-event-date .ed-info{display:flex;align-items:center;gap:4cqmin;padding:3cqmin;max-width:84cqmin}
+.tpl-event-date .ed-tile{flex:none;min-width:19cqmin;display:flex;flex-direction:column;align-items:center;border-radius:1.4cqmin;overflow:hidden;
+  background:var(--bg);border:max(1px,.15cqmin) solid var(--surface-border);text-align:center}
+.tpl-event-date .ed-month{align-self:stretch;padding:1.1cqmin .8cqmin;background:var(--accent);color:var(--on-accent);
+  font:700 2.2cqmin/1 var(--f-heading);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+.tpl-event-date .ed-day{display:block;max-width:100%;padding:0 .8cqmin;margin-top:1.4cqmin;font:800 9cqmin/1 var(--f-display);color:var(--ink);letter-spacing:-.03em;white-space:nowrap}
+.tpl-event-date .ed-weekday{display:block;max-width:100%;padding:0 .8cqmin;margin:.8cqmin 0 1.6cqmin;font:600 1.8cqmin/1.2 var(--f-heading);color:var(--muted);white-space:nowrap}
+
+.tpl-event-date .ed-facts{list-style:none;flex:1;min-width:0;display:flex;flex-direction:column;gap:2.4cqmin}
+.tpl-event-date .ed-facts li{display:flex;align-items:center;gap:1.8cqmin;min-width:0}
+.tpl-event-date .ed-facts .icon-badge{width:5.6cqmin;height:5.6cqmin}
+.tpl-event-date .ed-fact{display:flex;flex-direction:column;gap:.5cqmin;min-width:0;color:var(--surface-ink)}
+.tpl-event-date .ed-fact small{font:600 1.75cqmin/1.1 var(--f-heading);letter-spacing:.12em;text-transform:uppercase;opacity:.78}
+.tpl-event-date .ed-fact b{font:700 2.6cqmin/1.2 var(--f-heading)}
+
+/* the shared social bar, sized up so its text stays readable */
+.tpl-event-date .social-bar{padding:1.8cqmin var(--pad)}
+.tpl-event-date .social-bar .s{gap:1.1cqmin}
+.tpl-event-date .social-bar .s .icon{width:2.8cqmin;height:2.8cqmin}
+.tpl-event-date .social-bar .s b{font-size:1.9cqmin}
+.tpl-event-date .social-bar .s small{font-size:1.7cqmin}
+
+/* ---- formats ---- */
+.tpl-event-date[data-format="portrait"] .ed-main{top:21cqh}
+.tpl-event-date[data-format="portrait"] .ed-headline{font-size:9.2cqmin}
+
+.tpl-event-date[data-format="story"] .ed-logo .lockup{--logo-w:40cqmin}
+.tpl-event-date[data-format="story"] .ed-main{top:22cqh;bottom:calc(9cqh + var(--bar));justify-content:center;gap:9cqmin}
+.tpl-event-date[data-format="story"] .ed-eyebrow{font-size:2.8cqmin}
+.tpl-event-date[data-format="story"] .ed-headline{font-size:12cqmin;max-width:none;margin-top:3.6cqmin}
+.tpl-event-date[data-format="story"] .ed-info{max-width:none;flex-direction:column;align-items:stretch;padding:4.6cqmin;gap:4.6cqmin}
+.tpl-event-date[data-format="story"] .ed-tile{flex-direction:row;align-items:stretch}
+.tpl-event-date[data-format="story"] .ed-month{align-self:auto;display:flex;align-items:center;padding:0 4cqmin;font-size:3.6cqmin}
+.tpl-event-date[data-format="story"] .ed-day{margin:2.4cqmin 0;padding:0 3.4cqmin;font-size:13cqmin}
+.tpl-event-date[data-format="story"] .ed-weekday{align-self:center;margin:0;font-size:3.6cqmin}
+.tpl-event-date[data-format="story"] .ed-facts{gap:4.4cqmin}
+.tpl-event-date[data-format="story"] .ed-facts .icon-badge{width:9.6cqmin;height:9.6cqmin}
+.tpl-event-date[data-format="story"] .ed-fact small{font-size:2.8cqmin}
+.tpl-event-date[data-format="story"] .ed-fact b{font-size:4.4cqmin}
+.tpl-event-date[data-format="story"] .ed-main.with-bar{--bar:11cqmin}
+.tpl-event-date[data-format="story"] .social-bar{padding:2.6cqmin var(--pad)}
+.tpl-event-date[data-format="story"] .social-bar .s .icon{width:3.6cqmin;height:3.6cqmin}
+.tpl-event-date[data-format="story"] .social-bar .s b{font-size:2.4cqmin}
+.tpl-event-date[data-format="story"] .social-bar .s small{font-size:2.1cqmin}
+
+/* landscape: headline left, info card right */
+.tpl-event-date[data-format="landscape"] .ed-logo .lockup{--logo-w:26cqmin}
+.tpl-event-date[data-format="landscape"] .ed-main{top:22cqh;display:grid;grid-template-columns:1.15fr 1fr;align-items:center;column-gap:4cqw}
+.tpl-event-date[data-format="landscape"] .ed-main.with-bar{--bar:12cqmin}
+.tpl-event-date[data-format="landscape"] .ed-eyebrow{font-size:2.8cqmin}
+.tpl-event-date[data-format="landscape"] .ed-headline{font-size:10cqmin;max-width:none}
+.tpl-event-date[data-format="landscape"] .ed-info{max-width:none;gap:3.4cqmin}
+.tpl-event-date[data-format="landscape"] .ed-tile{min-width:22cqmin}
+.tpl-event-date[data-format="landscape"] .ed-month{font-size:2.8cqmin}
+.tpl-event-date[data-format="landscape"] .ed-weekday{font-size:2.6cqmin}
+.tpl-event-date[data-format="landscape"] .ed-facts .icon-badge{width:7cqmin;height:7cqmin}
+.tpl-event-date[data-format="landscape"] .ed-fact small{font-size:2.5cqmin}
+.tpl-event-date[data-format="landscape"] .ed-fact b{font-size:3.2cqmin}
+.tpl-event-date[data-format="landscape"] .social-bar{padding:2.2cqmin var(--pad)}
+.tpl-event-date[data-format="landscape"] .social-bar .s .icon{width:3.8cqmin;height:3.8cqmin}
+.tpl-event-date[data-format="landscape"] .social-bar .s b{font-size:2.8cqmin}
+.tpl-event-date[data-format="landscape"] .social-bar .s small{font-size:2.5cqmin}

@@ -1,0 +1,49 @@
+/* Quote: a testimonial card with a quote badge, big quote text and the person underneath. */
+.tpl-quote .qt-tx{--tx-opacity:.8}
+.tpl-quote .qt-tx2{--tx-opacity:.6}
+.tpl-quote .qt-glow{right:-22cqmin;top:-20cqmin;--glow-size:74cqmin}
+.tpl-quote .qt-glow2{left:-24cqmin;bottom:-24cqmin;--glow-size:64cqmin}
+
+.tpl-quote .qt-logo{position:absolute;top:var(--pad);left:var(--pad)}
+.tpl-quote .qt-logo .lockup{--logo-w:28cqmin}
+
+.tpl-quote .qt-card{position:absolute;left:var(--pad);right:var(--pad);top:24cqh;bottom:var(--pad);
+  display:flex;flex-direction:column;padding:7cqmin 6cqmin 5cqmin;border-radius:2cqmin}
+.tpl-quote .qt-mark{position:absolute;top:-5cqmin;left:5.4cqmin;width:10cqmin;height:10cqmin;background:var(--accent);color:var(--on-accent);
+  box-shadow:0 .8cqmin 2cqmin color-mix(in srgb,var(--accent) 30%,transparent)}
+.tpl-quote .qt-mark .icon{width:48%;height:48%}
+
+.tpl-quote .qt-quote-wrap{flex:1;min-height:0;display:flex;align-items:center}
+.tpl-quote .qt-quote{max-height:100%;overflow:hidden;font:600 5.3cqmin/1.28 var(--f-display);color:var(--surface-ink);letter-spacing:-.01em}
+
+.tpl-quote .qt-person{display:flex;align-items:center;gap:2.6cqmin;margin-top:3.4cqmin;padding-top:3.4cqmin;border-top:max(1px,.2cqmin) solid var(--surface-border)}
+.tpl-quote .qt-photo{flex:none;width:12cqmin;height:12cqmin;border-radius:50%;overflow:hidden;display:grid;place-items:center;
+  border:max(2px,.5cqmin) solid var(--accent-2);color:var(--muted)}
+.tpl-quote .qt-photo img{width:100%;height:100%;object-fit:cover;object-position:center top}
+.tpl-quote .qt-photo .icon{width:45%;height:45%}
+.tpl-quote .qt-who{display:flex;flex-direction:column;gap:.6cqmin;min-width:0;flex:1;color:var(--surface-ink)}
+.tpl-quote .qt-name{font:800 3cqmin/1.15 var(--f-heading);white-space:nowrap}
+.tpl-quote .qt-role,.tpl-quote .qt-company{font:500 2.1cqmin/1.3 var(--f-body);opacity:.8;white-space:nowrap}
+.tpl-quote .qt-company{font-weight:700}
+
+/* ---- formats ---- */
+.tpl-quote[data-format="portrait"] .qt-card{top:22cqh}
+.tpl-quote[data-format="portrait"] .qt-quote{font-size:5.8cqmin}
+
+.tpl-quote[data-format="story"] .qt-logo .lockup{--logo-w:40cqmin}
+.tpl-quote[data-format="story"] .qt-card{top:22cqh;bottom:10cqh;padding:10cqmin 7cqmin 6cqmin}
+.tpl-quote[data-format="story"] .qt-mark{width:14cqmin;height:14cqmin;top:-7cqmin;left:7cqmin}
+.tpl-quote[data-format="story"] .qt-quote{font-size:7.4cqmin;line-height:1.26}
+.tpl-quote[data-format="story"] .qt-person{gap:3.4cqmin;margin-top:5cqmin;padding-top:5cqmin}
+.tpl-quote[data-format="story"] .qt-photo{width:17cqmin;height:17cqmin}
+.tpl-quote[data-format="story"] .qt-name{font-size:4.2cqmin}
+.tpl-quote[data-format="story"] .qt-role,.tpl-quote[data-format="story"] .qt-company{font-size:3cqmin}
+
+.tpl-quote[data-format="landscape"] .qt-logo .lockup{--logo-w:26cqmin}
+.tpl-quote[data-format="landscape"] .qt-card{top:26cqh;left:var(--pad);right:var(--pad);padding:7cqmin 6cqmin 4.6cqmin}
+.tpl-quote[data-format="landscape"] .qt-mark{width:11cqmin;height:11cqmin;top:-5.5cqmin}
+.tpl-quote[data-format="landscape"] .qt-quote{font-size:6.2cqmin}
+.tpl-quote[data-format="landscape"] .qt-person{margin-top:3cqmin;padding-top:3cqmin}
+.tpl-quote[data-format="landscape"] .qt-photo{width:13cqmin;height:13cqmin}
+.tpl-quote[data-format="landscape"] .qt-name{font-size:3.8cqmin}
+.tpl-quote[data-format="landscape"] .qt-role,.tpl-quote[data-format="landscape"] .qt-company{font-size:2.9cqmin}

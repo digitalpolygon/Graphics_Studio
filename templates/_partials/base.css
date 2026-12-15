@@ -1,0 +1,107 @@
+/*
+  Shared base for every template.
+  - The canvas is a size container: use cqmin / cqw / cqh units so one layout scales to every size.
+    1cqmin = 1% of the shorter side (10.8px on a 1080 square).
+  - Colours ONLY via theme role variables (--bg, --ink, --accent …) which the active brand maps to its palette.
+  - Fonts via --f-heading / --f-display / --f-condensed / --f-body (set from the brand's fonts).
+  - [data-format] is square | portrait | story | landscape for per-format layout tweaks.
+  - Elements the editor can select/move carry data-slot="<slot key>".
+*/
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:var(--w);height:var(--h);overflow:hidden;background:transparent}
+body{-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
+img{display:block;max-width:100%}
+
+.canvas{
+  --pad:5.5cqmin;
+  --f-heading:system-ui,sans-serif;
+  --f-display:var(--f-heading);
+  --f-condensed:var(--f-heading);
+  --f-body:system-ui,sans-serif;
+  width:var(--w);height:var(--h);position:relative;overflow:hidden;
+  container-type:size;
+  background:var(--bg);color:var(--text);font-family:var(--f-body);
+}
+
+/* ---------- Background helpers ---------- */
+.bg-wash{position:absolute;inset:0;background:linear-gradient(160deg,var(--bg) 0%,var(--bg) 45%,var(--bg-2) 100%)}
+.bg-dots{position:absolute;background-image:radial-gradient(circle,var(--dots) 28%,transparent 32%);background-size:1.3cqmin 1.3cqmin;
+  -webkit-mask-image:linear-gradient(to left,#000,transparent);mask-image:linear-gradient(to left,#000,transparent)}
+.bg-photo{position:absolute;inset:0;background-size:cover;background-position:center}
+.bg-photo::after{content:"";position:absolute;inset:0;background:var(--photo-tint)}
+
+/* ---------- Background textures, so backgrounds are never flat white ----------
+   <div class="bg-texture tx-network fade-tr"></div>
+   Patterns: tx-network (nodes + lines) · tx-lines (flowing overlay lines) · tx-particles
+   Fades:    fade-tr fade-tl fade-br fade-bl (strongest in that corner) · fade-edges (frame, calm centre) · fade-top · fade-bottom
+   Tune:     --tx-size (tile size, default 26cqmin) · --tx-opacity (default 1) · colour = theme role --pattern */
+.bg-texture{position:absolute;inset:0;pointer-events:none;background:var(--pattern);opacity:var(--tx-opacity,1);
+  --tx-fade:linear-gradient(#000,#000);
+  -webkit-mask-image:var(--tx-img),var(--tx-fade);mask-image:var(--tx-img),var(--tx-fade);
+  -webkit-mask-size:var(--tx-size,26cqmin) var(--tx-size,26cqmin),100% 100%;mask-size:var(--tx-size,26cqmin) var(--tx-size,26cqmin),100% 100%;
+  -webkit-mask-repeat:repeat,no-repeat;mask-repeat:repeat,no-repeat;
+  -webkit-mask-composite:source-in;mask-composite:intersect}
+.tx-network{--tx-img:url("assets/backgrounds/patterns/network.svg")}
+.tx-particles{--tx-img:url("assets/backgrounds/patterns/particles.svg");--tx-size:16cqmin}
+.tx-lines{--tx-img:url("assets/backgrounds/patterns/flow-lines.svg");-webkit-mask-size:100% 100%,100% 100%;mask-size:100% 100%,100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.fade-tr{--tx-fade:radial-gradient(circle at 100% 0%,#000 0%,rgb(0 0 0/.5) 30%,transparent 62%)}
+.fade-tl{--tx-fade:radial-gradient(circle at 0% 0%,#000 0%,rgb(0 0 0/.5) 30%,transparent 62%)}
+.fade-br{--tx-fade:radial-gradient(circle at 100% 100%,#000 0%,rgb(0 0 0/.5) 30%,transparent 62%)}
+.fade-bl{--tx-fade:radial-gradient(circle at 0% 100%,#000 0%,rgb(0 0 0/.5) 30%,transparent 62%)}
+.fade-edges{--tx-fade:radial-gradient(ellipse at 50% 50%,transparent 38%,rgb(0 0 0/.6) 70%,#000 100%)}
+.fade-top{--tx-fade:linear-gradient(#000,transparent 45%)}
+.fade-bottom{--tx-fade:linear-gradient(transparent 55%,#000)}
+/* soft brand glows to lift flat backgrounds */
+.bg-glow{position:absolute;pointer-events:none;border-radius:50%;filter:blur(8cqmin);opacity:.9;
+  width:var(--glow-size,60cqmin);height:var(--glow-size,60cqmin);background:radial-gradient(circle,color-mix(in srgb,var(--accent-2) 30%,transparent),transparent 70%)}
+.bg-glow.warm{background:radial-gradient(circle,color-mix(in srgb,var(--accent) 24%,transparent),transparent 70%)}
+
+/* ---------- Logo lockup ({{> lockup}}): the brand's logo (white version on dark variations), or its name ---------- */
+.lockup{display:inline-flex;flex-direction:column;align-items:flex-start;width:var(--logo-w,30cqmin);
+  --logo-w:30cqmin}
+.lockup .brand-logo{width:100%;height:auto;max-height:calc(var(--logo-w) * .6);object-fit:contain;object-position:left center;display:block}
+.brand-logo.invert,.brand-mark.invert{filter:brightness(0) invert(1)}
+.brand-wordmark{font:800 calc(var(--logo-w) * .16)/1.05 var(--f-heading);color:var(--ink);letter-spacing:-.01em}
+.brand-mark{display:block;height:auto}
+
+/* ---------- Type ---------- */
+.hl{color:var(--ink-accent)}
+.strike{text-decoration:line-through;text-decoration-color:var(--ink-accent);text-decoration-thickness:.12em;color:var(--ink-accent)}
+.rule{display:block;width:var(--rule-w,22cqmin);height:max(2px,.45cqmin);background:var(--rule);border-radius:1cqmin}
+
+/* ---------- CTA button ---------- */
+.cta{display:inline-flex;align-items:center;gap:1cqmin;background:var(--accent);color:var(--on-accent);
+  font:700 2.1cqmin/1 var(--f-heading);padding:1.7cqmin 3.2cqmin;border-radius:1cqmin;white-space:nowrap;
+  box-shadow:0 .6cqmin 1.6cqmin color-mix(in srgb,var(--accent) 22%,transparent)}
+.cta .icon{width:2.2cqmin;height:2.2cqmin}
+
+/* ---------- Icons ---------- */
+.icon{width:1em;height:1em;flex:none;display:inline-block;vertical-align:middle}
+.icon:not(.icon-brand){fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.icon-badge{display:inline-grid;place-items:center;width:5.4cqmin;height:5.4cqmin;border-radius:50%;background:var(--chip);color:var(--on-chip);flex:none}
+.icon-badge .icon{width:52%;height:52%}
+
+/* ---------- Surfaces ---------- */
+.card{background:var(--surface);color:var(--surface-ink);border:max(1px,.15cqmin) solid var(--surface-border);border-radius:1.4cqmin;
+  box-shadow:0 .8cqmin 2.4cqmin color-mix(in srgb,var(--ink) 8%,transparent)}
+.glass{background:var(--panel);color:var(--panel-ink);border-radius:1.2cqmin;backdrop-filter:blur(.6cqmin);-webkit-backdrop-filter:blur(.6cqmin)}
+
+/* ---------- Social footer bar ---------- */
+.social-bar{position:absolute;left:0;right:0;bottom:0;background:var(--footer);color:var(--on-footer);
+  display:flex;justify-content:space-around;align-items:center;padding:1.4cqmin var(--pad)}
+.social-bar .s{display:flex;align-items:center;gap:.8cqmin}
+.social-bar .s .icon{width:2.1cqmin;height:2.1cqmin}
+.social-bar .s b{display:block;font:700 1.3cqmin/1.1 var(--f-heading)}
+.social-bar .s small{display:block;font:400 .85cqmin/1.2 var(--f-body);opacity:.75}
+
+/* Image placeholders when a slot is empty */
+.ph{background:repeating-linear-gradient(45deg,var(--bg-2),var(--bg-2) 1cqmin,var(--bg) 1cqmin,var(--bg) 2cqmin)}
+
+/* Typography polish: balanced headline lines and no lonely last word in body copy (templates can override). */
+:where(.canvas) :where(h1, h2, h3, .headline, .title) { text-wrap: balance; }
+:where(.canvas) :where(p, .blurb, .subtitle, .body) { text-wrap: pretty; }
+
+/* Pasted elements (canvas editor copy / paste): the wrapper sets the width, the content grows in height with its text
+   (so wider or longer text never spills over what's below). */
+.canvas .pasted { height: auto !important; }
+.canvas .pasted > * { width: auto !important; max-width: 100%; height: auto !important; min-height: inherit; }

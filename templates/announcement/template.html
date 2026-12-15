@@ -1,0 +1,28 @@
+<div class="bg-wash"></div>
+<div class="bg-texture tx-{{texture}} fade-tr an-tx"></div>
+<div class="bg-texture tx-particles fade-bl an-tx2"></div>
+<div class="bg-glow an-glow"></div>
+<div class="bg-glow warm an-glow2"></div>
+<div class="an-ring"></div>
+
+<header class="an-logo">{{> lockup}}</header>
+
+<main class="an-body">
+  <div class="an-head">
+    <div class="an-eyebrow">
+      <span class="icon-badge" data-slot="eyebrowIcon">{{icon eyebrowIcon}}</span>
+      <span class="an-eyebrow-text" data-slot="eyebrow">{{eyebrow}}</span>
+    </div>
+    <h1 class="an-headline" data-slot="headline">{{rich headline}}</h1>
+    <span class="rule an-rule"></span>
+  </div>
+  <div class="card an-panel">
+    <p class="an-subtext" data-slot="subtext">{{subtext}}</p>
+    {{#if showCta}}
+    <div class="an-cta">
+      <span class="an-cta-text" data-slot="cta">{{cta}}</span>
+      {{icon "arrow-right"}}
+    </div>
+    {{/if}}
+  </div>
+</main>

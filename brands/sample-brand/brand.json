@@ -1,0 +1,36 @@
+{
+  "name": "Sample Brand",
+  "logo": {},
+  "info": {
+    "tagline": "Ideas worth sharing",
+    "website": "example.com",
+    "socials": [
+      { "icon": "linkedin", "label": "LinkedIn", "handle": "linkedin.com/company/example" },
+      { "icon": "instagram", "label": "Instagram", "handle": "instagram.com/example" },
+      { "icon": "globe", "label": "Website", "handle": "example.com" }
+    ]
+  },
+  "colors": {
+    "primary":   { "hex": "#1E1B4B", "label": "Primary (headlines, dark backgrounds)" },
+    "secondary": { "hex": "#4F46E5", "label": "Secondary (chips, icons, second accent)" },
+    "accent":    { "hex": "#F59E0B", "label": "Accent (highlights, buttons, rules)" },
+    "dark":      { "hex": "#0F0D2E", "label": "Dark (darkest background)" },
+    "light":     { "hex": "#EEF0FB", "label": "Light (light background tint)" },
+    "text":      { "hex": "#1F2937", "label": "Text (body copy on light)" },
+    "muted":     { "hex": "#6B7280", "label": "Muted (secondary text)" },
+    "white":     { "hex": "#FFFFFF", "label": "White" }
+  },
+  "fonts": {
+    "heading":   { "family": "Montserrat", "file": "Montserrat", "weights": [500, 600, 700, 800] },
+    "display":   { "family": "DM Sans", "file": "DMSans", "weights": [400, 500, 700, 800, 900] },
+    "condensed": { "family": "Norwester", "file": "Norwester", "weights": [400] },
+    "body":      { "family": "Inter", "file": "Inter", "weights": [400, 500, 600, 700] }
+  },
+  "typography": { "headlineMaxChars": 48, "subtextMaxChars": 160, "ctaMaxChars": 32 },
+  "spacing": { "safeMarginPct": 5.5, "cornerRadius": 14, "ctaRadius": 10 },
+  "rules": [
+    "Only use colours from this palette (via theme roles); never invent hex values",
+    "The logo appears top-left (or top-centre on centred layouts) and is never stretched, recoloured or cropped",
+    "Two-tone headlines: the key words in the accent colour"
+  ]
+}

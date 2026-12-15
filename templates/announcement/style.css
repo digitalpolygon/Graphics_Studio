@@ -1,0 +1,58 @@
+/* Announcement: one strong two-tone headline with a supporting card. */
+.tpl-announcement .an-tx{--tx-opacity:.9}
+.tpl-announcement .an-tx2{--tx-opacity:.55}
+.tpl-announcement .an-glow{right:-18cqmin;top:-16cqmin;--glow-size:72cqmin}
+.tpl-announcement .an-glow2{left:-24cqmin;bottom:-26cqmin;--glow-size:66cqmin}
+/* corner ring: decoration stays in the top-right corner, above the text zone */
+.tpl-announcement .an-ring{position:absolute;right:-21cqmin;top:-21cqmin;width:42cqmin;height:42cqmin;border-radius:50%;
+  border:max(2px,.5cqmin) solid color-mix(in srgb,var(--accent-2) 45%,transparent)}
+.tpl-announcement .an-ring::after{content:"";position:absolute;inset:8cqmin;border-radius:50%;background:color-mix(in srgb,var(--accent) 22%,transparent)}
+
+.tpl-announcement .an-logo{position:absolute;top:var(--pad);left:var(--pad)}
+.tpl-announcement .an-logo .lockup{--logo-w:28cqmin}
+
+.tpl-announcement .an-body{position:absolute;left:var(--pad);right:var(--pad);top:24cqh;bottom:var(--pad);
+  display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.tpl-announcement .an-head{display:flex;flex-direction:column;align-items:flex-start}
+
+.tpl-announcement .an-eyebrow{display:inline-flex;align-items:center;gap:1.3cqmin;padding:.7cqmin 2.2cqmin .7cqmin .7cqmin;border-radius:99cqmin;
+  background:var(--surface);color:var(--surface-ink);border:max(1px,.15cqmin) solid var(--surface-border)}
+.tpl-announcement .an-eyebrow .icon-badge{width:4.2cqmin;height:4.2cqmin}
+.tpl-announcement .an-eyebrow-text{font:700 1.9cqmin/1 var(--f-heading);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+
+.tpl-announcement .an-headline{margin-top:3.4cqmin;max-width:84cqw;font:800 8.6cqmin/1.03 var(--f-display);color:var(--ink);letter-spacing:-.025em}
+.tpl-announcement .an-rule{--rule-w:16cqmin;height:max(3px,.7cqmin);margin:3.2cqmin 0}
+
+.tpl-announcement .an-panel{max-width:72cqmin;padding:3cqmin 3.4cqmin;display:flex;flex-direction:column;gap:2cqmin}
+.tpl-announcement .an-subtext{font:400 2.4cqmin/1.5 var(--f-body);color:var(--surface-ink)}
+.tpl-announcement .an-cta{display:flex;align-items:center;gap:1.2cqmin;padding-top:2cqmin;border-top:max(1px,.15cqmin) solid var(--surface-border);
+  font:700 2.2cqmin/1.2 var(--f-heading);color:var(--surface-ink)}
+.tpl-announcement .an-cta .icon{width:2.6cqmin;height:2.6cqmin;color:var(--ink-accent);stroke-width:2.5}
+
+/* ---- formats ---- */
+.tpl-announcement[data-format="portrait"] .an-body{top:22cqh}
+.tpl-announcement[data-format="portrait"] .an-headline{font-size:9.2cqmin}
+
+.tpl-announcement[data-format="story"] .an-logo .lockup{--logo-w:40cqmin}
+.tpl-announcement[data-format="story"] .an-body{top:24cqh;bottom:9cqh}
+.tpl-announcement[data-format="story"] .an-eyebrow-text{font-size:2.6cqmin}
+.tpl-announcement[data-format="story"] .an-eyebrow .icon-badge{width:5.6cqmin;height:5.6cqmin}
+.tpl-announcement[data-format="story"] .an-headline{font-size:10.4cqmin;max-width:none}
+.tpl-announcement[data-format="story"] .an-rule{--rule-w:22cqmin;margin:5cqmin 0}
+.tpl-announcement[data-format="story"] .an-panel{max-width:none;align-self:stretch;padding:4.4cqmin 4.8cqmin;gap:3cqmin}
+.tpl-announcement[data-format="story"] .an-subtext{font-size:3.4cqmin}
+.tpl-announcement[data-format="story"] .an-cta{font-size:3cqmin;padding-top:3cqmin}
+.tpl-announcement[data-format="story"] .an-cta .icon{width:3.6cqmin;height:3.6cqmin}
+
+/* landscape: headline left, card bottom-right (clear of the corner ring) */
+.tpl-announcement[data-format="landscape"] .an-logo .lockup{--logo-w:26cqmin}
+.tpl-announcement[data-format="landscape"] .an-body{top:22cqh;display:grid;grid-template-columns:1.3fr 1fr;column-gap:5cqw;align-items:end}
+.tpl-announcement[data-format="landscape"] .an-head{align-self:center}
+.tpl-announcement[data-format="landscape"] .an-eyebrow-text{font-size:2.6cqmin}
+.tpl-announcement[data-format="landscape"] .an-eyebrow .icon-badge{width:5.4cqmin;height:5.4cqmin}
+.tpl-announcement[data-format="landscape"] .an-headline{font-size:10.5cqmin;max-width:none}
+.tpl-announcement[data-format="landscape"] .an-rule{margin-bottom:0}
+.tpl-announcement[data-format="landscape"] .an-panel{max-width:none}
+.tpl-announcement[data-format="landscape"] .an-subtext{font-size:3.1cqmin}
+.tpl-announcement[data-format="landscape"] .an-cta{font-size:2.9cqmin}
+.tpl-announcement[data-format="landscape"] .an-cta .icon{width:3.4cqmin;height:3.4cqmin}

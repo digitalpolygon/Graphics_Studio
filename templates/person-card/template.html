@@ -1,0 +1,31 @@
+<div class="bg-wash"></div>
+<div class="bg-texture tx-network fade-bl pc-tx"></div>
+<div class="bg-texture tx-particles fade-tr pc-tx2"></div>
+<div class="bg-glow pc-glow"></div>
+<div class="bg-glow warm pc-glow2"></div>
+
+<header class="pc-logo">{{> lockup}}</header>
+
+<div class="pc-photo-wrap">
+  <div class="pc-photo{{#unless photo}} ph{{/unless}}" data-slot="photo">{{#if photo}}<img src="{{asset photo}}" alt="{{name}}">{{else}}{{icon "user"}}{{/if}}</div>
+</div>
+
+<main class="pc-text">
+  <div class="pc-tags">
+    <span class="pc-eyebrow" data-slot="eyebrow">{{eyebrow}}</span>
+    {{#if series}}<span class="pc-series" data-slot="series">{{series}}</span>{{/if}}
+  </div>
+  <h1 class="pc-name" data-slot="name">{{name}}</h1>
+  <p class="pc-role" data-slot="role">{{role}}</p>
+  {{#if company}}<p class="pc-company" data-slot="company">{{company}}</p>{{/if}}
+  <span class="rule pc-rule"></span>
+  {{#if showTopic}}
+  <section class="card pc-topic-card">
+    <span class="icon-badge">{{icon "mic"}}</span>
+    <div class="pc-topic-text">
+      <p class="pc-topic" data-slot="topic">{{topic}}</p>
+      {{#if session}}<p class="pc-session" data-slot="session">{{session}}</p>{{/if}}
+    </div>
+  </section>
+  {{/if}}
+</main>

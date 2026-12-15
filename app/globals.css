@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f5f7fb;
+  --foreground: #0f1b33;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-navy: #02194a;
+  --color-brand: #0462d1;
+  --color-accent: #f86803;
+  --font-sans: var(--font-inter);
+  --animate-rise: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-pop: pop 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  --animate-fade: fade 200ms ease-out both;
+  --animate-toast: toast-in 320ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+/* frosted panel for headers and toolbars that float over the backdrop */
+@utility glass {
+  background: rgb(255 255 255 / 0.78);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pop {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateX(24px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+
+/* ---- page transitions (app/template.tsx): the old page fades away, the new one rises in */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.page) {
+  animation: 140ms ease-in both fade reverse;
+}
+::view-transition-new(.page) {
+  animation: 320ms cubic-bezier(0.2, 0.8, 0.2, 1) 80ms both rise;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+  }
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* the sidebar's active-link highlight slides to the new link */
+::view-transition-group(.nav-morph) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* one input look across the tool: rounded, soft border, brand focus ring */
+@utility field {
+  border-radius: 0.5rem;
+  border: 1px solid var(--color-slate-300);
+  background: rgb(255 255 255 / 0.85);
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+  transition: border-color 150ms, box-shadow 150ms, background 150ms;
+  &:hover { border-color: var(--color-slate-400); }
+  &:focus { outline: none; border-color: var(--color-brand); background: white; box-shadow: 0 0 0 4px rgb(4 98 209 / 0.1); }
+}
+

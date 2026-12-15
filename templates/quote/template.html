@@ -1,0 +1,24 @@
+<div class="bg-wash"></div>
+<div class="bg-texture tx-particles fade-tr qt-tx"></div>
+<div class="bg-texture tx-network fade-bl qt-tx2"></div>
+<div class="bg-glow qt-glow"></div>
+<div class="bg-glow warm qt-glow2"></div>
+
+<header class="qt-logo">{{> lockup}}</header>
+
+<figure class="card qt-card">
+  <span class="icon-badge qt-mark">{{icon "quote"}}</span>
+  <blockquote class="qt-quote-wrap">
+    <p class="qt-quote" data-slot="quote">{{rich quote}}</p>
+  </blockquote>
+  <figcaption class="qt-person">
+    {{#if showPhoto}}
+    <div class="qt-photo{{#unless photo}} ph{{/unless}}" data-slot="photo">{{#if photo}}<img src="{{asset photo}}" alt="{{name}}">{{else}}{{icon "user"}}{{/if}}</div>
+    {{/if}}
+    <div class="qt-who">
+      <b class="qt-name" data-slot="name">{{name}}</b>
+      <span class="qt-role" data-slot="role">{{role}}</span>
+      {{#if company}}<span class="qt-company" data-slot="company">{{company}}</span>{{/if}}
+    </div>
+  </figcaption>
+</figure>

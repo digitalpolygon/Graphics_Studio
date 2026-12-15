@@ -1,0 +1,28 @@
+<div class="bg-wash"></div>
+<div class="bg-texture tx-network fade-tr ed-tx"></div>
+<div class="bg-texture tx-lines fade-bl ed-tx2"></div>
+<div class="bg-glow ed-glow"></div>
+<div class="bg-glow warm ed-glow2"></div>
+
+<header class="ed-logo">{{> lockup}}</header>
+
+<main class="ed-main{{#if (and showSocials brand.info.socials.length)}} with-bar{{/if}}">
+  <div class="ed-head">
+    <p class="ed-eyebrow" data-slot="eyebrow">{{eyebrow}}</p>
+    <h1 class="ed-headline" data-slot="headline">{{rich headline}}</h1>
+  </div>
+
+  <section class="card ed-info">
+    <div class="ed-tile">
+      <span class="ed-month" data-slot="month">{{month}}</span>
+      <span class="ed-day" data-slot="day">{{day}}</span>
+      <span class="ed-weekday" data-slot="weekday">{{weekday}}</span>
+    </div>
+    <ul class="ed-facts" data-slot="facts">{{#each facts}}<li>
+      <span class="icon-badge">{{icon this.icon}}</span>
+      <span class="ed-fact"><small>{{this.label}}</small><b>{{this.value}}</b></span>
+    </li>{{/each}}</ul>
+  </section>
+</main>
+
+{{#if (and showSocials brand.info.socials.length)}}{{> socialBar}}{{/if}}

@@ -1,0 +1,15 @@
+{
+  "id": "quote",
+  "name": "Quote",
+  "category": "quote",
+  "description": "Testimonial / quote card: logo top-left, a large card with a round quote badge on its edge, the quote in big display type with accent highlights, and the person's photo (optional), name, role and company under a divider.",
+  "aiHints": "Use for testimonials, customer or attendee quotes, reviews and memorable lines from a talk. Quote up to ~200 characters; wrap the strongest phrase in *stars* for the accent colour. Use only quotes and names the user gives; never invent a testimonial. Turn showPhoto off when there's no photo.",
+  "slots": [
+    { "key": "quote", "type": "textarea", "label": "Quote", "default": "Working with this team made a *hard project feel simple*. Clear, thoughtful and always one step ahead.", "maxChars": 200, "help": "Wrap words in *stars* for the accent colour" },
+    { "key": "name", "type": "text", "label": "Name", "default": "Alex Morgan", "maxChars": 30 },
+    { "key": "role", "type": "text", "label": "Role", "default": "Head of Operations", "maxChars": 40 },
+    { "key": "company", "type": "text", "label": "Company", "default": "Northwind Studio", "maxChars": 36 },
+    { "key": "showPhoto", "type": "toggle", "label": "Show photo", "default": true },
+    { "key": "photo", "type": "image", "label": "Photo", "default": "", "assetFolder": "photos/people" }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "id": "event-date",
+  "name": "Event Date",
+  "category": "event",
+  "description": "Save-the-date / event post: logo top-left, short label, big two-tone headline, and an info card with a calendar tile (month, day, weekday) next to facts such as time and venue, each with a round icon badge. Optional social bar along the bottom with the brand's handles.",
+  "aiHints": "Use for events, webinars, meetups, launches with a date, deadlines and save-the-dates. Put the month, day number and weekday in their own slots (e.g. \"May\", \"14\", \"Thursday\"). facts holds 1–3 rows such as time, venue, price or format, each with a lucide icon (clock, map-pin, ticket, video, users). Take dates and venues from the brand facts or the request; never invent them.",
+  "slots": [
+    { "key": "eyebrow", "type": "text", "label": "Label", "default": "Save the date", "maxChars": 28 },
+    { "key": "headline", "type": "textarea", "label": "Headline", "default": "Our *community meetup*\nis back", "maxChars": 48, "help": "Wrap words in *stars* for the accent colour; new line for a line break" },
+    { "key": "month", "type": "text", "label": "Month", "default": "May", "maxChars": 10 },
+    { "key": "day", "type": "text", "label": "Day", "default": "14", "maxChars": 5, "help": "A day number, or a range such as 14–16" },
+    { "key": "weekday", "type": "text", "label": "Weekday / year", "default": "Thursday", "maxChars": 14 },
+    {
+      "key": "facts", "type": "list", "label": "Details",
+      "fields": [
+        { "key": "icon", "type": "icon", "label": "Icon" },
+        { "key": "label", "type": "text", "label": "Label", "maxChars": 18 },
+        { "key": "value", "type": "text", "label": "Value", "maxChars": 34 }
+      ],
+      "default": [
+        { "icon": "clock", "label": "Time", "value": "6:00 – 9:00 PM" },
+        { "icon": "map-pin", "label": "Venue", "value": "Main Hall, City Centre" }
+      ]
+    },
+    { "key": "showSocials", "type": "toggle", "label": "Show social bar", "default": true }
+  ]
+}
