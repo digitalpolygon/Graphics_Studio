@@ -83,7 +83,11 @@ async function open(buf: Uint8Array) {
   const bodies = new Map<string, Uint8Array>();
   for (const f of m.files) {
     const [dir, name, extra] = String(f.path).split("/");
-    const ok = extra === undefined && (name === undefined ? ["brand.json", "guidelines.md"].includes(dir) : ["history", "logos", "fonts"].includes(dir) && safeName(name));
+    const ok =
+      extra === undefined &&
+      (name === undefined
+        ? ["brand.json", "guidelines.md"].includes(dir)
+        : ["history", "logos", "fonts"].includes(dir) && safeName(name) && (dir !== "logos" || /\.(svg|png|jpe?g|webp|gif|avif)$/i.test(name)) && (dir !== "fonts" || /\.(woff2?|ttf|otf)$/i.test(name)));
     if (!ok) throw new Error(`The brand file contains a file the app doesn't accept: ${String(f.path).slice(0, 120)}`);
     const body = await zip.file(f.path)?.async("uint8array");
     if (!body || sha256(body) !== f.sha256) throw new Error(`${f.path} is missing or damaged in the brand file.`);

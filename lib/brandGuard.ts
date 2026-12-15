@@ -1,5 +1,6 @@
 import { getBrand, keys, palette } from "./config";
 import { storage } from "./storage";
+import { cleanPastedHtml } from "./editStyles";
 
 /**
  * Enforces brand rules on AI-written html/css instead of trusting the prompt:
@@ -55,8 +56,8 @@ export async function guard(html: string, css: string, brandId?: string) {
       return `${pre}var(--f-body)`;
     });
 
-  let h = html.replace(/<script[\s\S]*?<\/script>/gi, () => (notes.push("removed <script>"), ""));
-  h = h.replace(/\son\w+\s*=\s*"[^"]*"/gi, "");
+  if (/<script/i.test(html)) notes.push("removed <script>");
+  let h = cleanPastedHtml(html);
   // Images must come from /assets (or a Handlebars expression that resolves to one).
   h = h.replace(/(src|href)\s*=\s*"(https?:\/\/[^"]+)"/gi, (_m, attr: string, url: string) => {
     notes.push(`removed external ${attr} ${url}`);

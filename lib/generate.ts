@@ -263,7 +263,13 @@ type GenerateOpts = {
   /** Which connected AI to use first (Settings → Connections); default = the first enabled one. */
   connectionId?: string;
   baseUrl: string;
+  /** When the platform stops this request (on Vercel); the work is fitted to it so the result is never lost. */
+  deadline?: number;
 };
+
+/** Time the self-check needs (screenshots, the AI review, screenshots again) before the deadline. */
+const REVIEW_NEEDS_MS = 150_000;
+const left = (deadline?: number) => (deadline ? deadline - Date.now() : Infinity);
 
 /** Thrown when the post already has a generation running. */
 export class BusyError extends Error {}
@@ -346,6 +352,7 @@ async function generate(opts: GenerateOpts): Promise<GenerateResult> {
     designId: d.id,
     connectionId: opts.connectionId,
     effort: settings.effort?.generate,
+    timeoutMs: opts.deadline ? Math.max(30_000, left(opts.deadline) - 20_000) : undefined,
   });
   calls.push(usage);
 
@@ -366,7 +373,9 @@ async function generate(opts: GenerateOpts): Promise<GenerateResult> {
   let reply = output.reply;
   if (aiNotes.length) reply += `\n\n(${aiNotes.join(" ")})`;
 
-  if (settings.selfReview !== false) {
+  const reviewTime = left(opts.deadline) > REVIEW_NEEDS_MS;
+  if (settings.selfReview !== false && !reviewTime) notes.push("self-check skipped: not enough time left on this request");
+  if (settings.selfReview !== false && reviewTime) {
     // screenshots only exist for the AI to look at; removed once the check is done
     const scratch: Shot[] = [];
     try {
@@ -400,6 +409,7 @@ async function generate(opts: GenerateOpts): Promise<GenerateResult> {
         // the same AI checks its own work (falls back to the others if it fails)
         connectionId: connection.id,
         effort: settings.effort?.review,
+        timeoutMs: opts.deadline ? Math.max(30_000, left(opts.deadline) - 45_000) : undefined,
       });
       calls.push(revUsage);
       if (rev.changed) {
@@ -420,11 +430,29 @@ async function generate(opts: GenerateOpts): Promise<GenerateResult> {
     }
   }
 
-  d.messages.push({ role: "user", text: opts.message, at: new Date().toISOString(), attachments: opts.attachments?.length ? opts.attachments : undefined });
-  d.messages.push({ role: "assistant", text: reply, at: new Date().toISOString(), usage: calls });
-  d.usage = [...(d.usage ?? []), ...calls];
-  delete d.pending;
-  delete d.failed;
-  await saveDesign(d);
-  return { design: d, reply, notes: [...new Set(notes)] };
+  // Saved onto the post as it is now, not as it was minutes ago: a rename, star or caption made while the AI worked
+  // is kept, and a post moved to the Trash meanwhile stays there.
+  const now = await getDesign(d.id);
+  if (!now) return { design: d, reply, notes: [...new Set(notes), "post was deleted while the AI worked; result not saved"] };
+  const out: Design = {
+    ...now,
+    body: d.body,
+    versions: d.versions,
+    fields: d.fields,
+    styles: d.styles,
+    mode: d.mode,
+    category: d.category,
+    audit: d.audit,
+    title: now.titleLocked ? now.title : d.title,
+    messages: [
+      ...now.messages,
+      { role: "user", text: opts.message, at: new Date().toISOString(), attachments: opts.attachments?.length ? opts.attachments : undefined },
+      { role: "assistant", text: reply, at: new Date().toISOString(), usage: calls },
+    ],
+    usage: [...(now.usage ?? []), ...calls],
+  };
+  delete out.pending;
+  delete out.failed;
+  await saveDesign(out);
+  return { design: out, reply, notes: [...new Set(notes)] };
 }

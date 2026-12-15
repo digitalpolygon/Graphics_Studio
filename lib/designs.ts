@@ -123,6 +123,8 @@ export type DesignSummary = Pick<Design, "id" | "brand" | "title" | "category" |
   messageCount: number;
   /** The first chat message (the original request when there is none). */
   firstPrompt: string;
+  /** No design yet: the first message is still being worked on ("pending") or it failed. */
+  empty?: "pending" | "failed";
 };
 
 function summarize(d: Design): DesignSummary {
@@ -133,6 +135,7 @@ function summarize(d: Design): DesignSummary {
     tokens: sumUsage(usage).tokens,
     messageCount: messages.length,
     firstPrompt: messages.find((m) => m.role === "user")?.text ?? prompt,
+    empty: body ? undefined : d.pending ? "pending" : "failed",
   };
 }
 

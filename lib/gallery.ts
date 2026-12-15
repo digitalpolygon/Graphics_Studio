@@ -114,7 +114,7 @@ export async function moveFile(root: Root, from: string, toFolder: string, newNa
   const { key: dir } = resolve(root, toFolder);
   const ext = path.extname(src.key).toLowerCase();
   const wanted = (newName?.trim() || path.basename(src.key, path.extname(src.key))).replace(/\.[a-z0-9]+$/i, "");
-  const base = root === "assets" ? slug(wanted) || "image" : wanted.replace(/[/\\]/g, "-");
+  const base = root === "assets" ? slug(wanted) || "image" : wanted.replace(/[/\\]/g, "-").replace(/^\.+/, "").trim() || "reference";
   const same = `${dir}/${base}${ext}` === src.key;
   const target = same ? src.key : await uniqueKey(dir, base, ext);
   if (!same) await storage.move(src.key, target);

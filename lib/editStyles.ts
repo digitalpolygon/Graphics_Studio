@@ -79,9 +79,10 @@ export function pastedHtml(list: PastedElement[] | undefined): string {
 /** Strip anything executable from pasted markup (it comes from our own renderer, but stored data is never trusted). */
 export function cleanPastedHtml(html: string): string {
   return html
+    .replace(/<script[\s\S]*?<\/script\s*>/gi, "")
     .replace(/<\/?(script|iframe|object|embed|link|meta|base|form)\b[^>]*>/gi, "")
-    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-    .replace(/javascript:/gi, "");
+    .replace(/[\s/]on\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, " ")
+    .replace(/javascript\s*:/gi, "");
 }
 
 /** @deprecated old name */

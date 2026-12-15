@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Archive, Copy, DatabaseBackup, Download, ExternalLink, FolderDown, LayoutGrid, Pencil, RotateCcw, Search, Sparkles, Star, Trash2, X } from "lucide-react";
+import { Archive, Copy, DatabaseBackup, Download, ExternalLink, FolderDown, LayoutGrid, Loader2, Pencil, RotateCcw, Search, Sparkles, Star, Trash2, X } from "lucide-react";
 import { Button, PageHeader, Segmented, SelectionBar, Tabs, useConfirm, useToast } from "@/components/ui";
 import { exportBackup } from "@/components/Backup";
 import { PushToLive } from "@/components/PushToLive";
@@ -29,6 +29,7 @@ type Summary = {
   tokens?: number;
   favorite?: boolean;
   caption?: string;
+  empty?: "pending" | "failed";
 };
 
 export default function PostsPage() {
@@ -391,8 +392,14 @@ export default function PostsPage() {
                     <input type="checkbox" checked={selected.has(d.id)} onClick={(e) => toggle(d.id, e.shiftKey)} onChange={() => {}} className="h-4 w-4 accent-[var(--color-brand)]" />
                   </label>
                   <button onClick={() => view === "all" && router.push(`${pageOf(kindOf(d))}?d=${d.id}`)} className="relative block aspect-square overflow-hidden bg-slate-100" disabled={view === "trash"}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {d.empty ? (
+                      <span className="grid h-full place-items-center p-6 text-center text-sm text-slate-500">
+                        {d.empty === "pending" ? <span className="flex items-center gap-2"><Loader2 size={16} className="animate-spin" /> The AI is designing this post…</span> : <span>No design yet: the AI couldn&apos;t finish. Open the post to send the message again.</span>}
+                      </span>
+                    ) : (
+                    /* eslint-disable-next-line @next/next/no-img-element */
                     <img src={`/api/designs/${d.id}/thumb?variation=${thumbVariation}&v=${encodeURIComponent(d.updatedAt)}`} alt={d.title} loading="lazy" decoding="async" className={`h-full w-full object-contain transition duration-500 group-hover:scale-[1.04] ${view === "trash" ? "opacity-60 grayscale" : ""}`} />
+                    )}
                     {view === "all" && (
                       <span className="absolute inset-0 grid place-items-center bg-navy/0 text-sm font-semibold text-white opacity-0 transition group-hover:bg-navy/45 group-hover:opacity-100">
                         <span className="flex items-center gap-1.5"><ExternalLink size={16} /> Open</span>

@@ -13,6 +13,9 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/designs/[id]">
   const d = await getDesign((await ctx.params).id);
   if (!d) return Response.json({ error: "Not found" }, { status: 404 });
   const patch = (await req.json()) as { data?: Record<string, unknown>; styles?: Design["styles"]; sizeId?: string; title?: string; caption?: string; favorite?: boolean; extras?: Design["extras"]; fields?: Design["fields"] };
+  // the AI is rebuilding the layout: canvas edits now would be overwritten by its result (title, caption and star are fine)
+  if (d.pending && (patch.data || patch.styles || patch.extras || patch.fields || patch.sizeId))
+    return Response.json({ error: "The AI is still working on this post. Wait for it to finish, then edit." }, { status: 409 });
   if (patch.data && d.body) d.body.data = patch.data;
   if (patch.styles) d.styles = patch.styles;
   if (patch.sizeId) d.sizeId = patch.sizeId;

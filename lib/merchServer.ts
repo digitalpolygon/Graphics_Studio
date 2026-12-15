@@ -7,6 +7,7 @@ import { storage } from "./storage";
 import type { CallUsage } from "./usage";
 import { BUILT_IN } from "./merchDesigns";
 import { brandLogos, fontFamily, fontVars, hashtagOf, placeOf, wordmarks } from "./merchBrand";
+import { cleanPastedHtml } from "./editStyles";
 import {
   BADGE_TYPES, DEFAULT_QR, DEFAULT_SPONSOR, LANYARD_REPEAT, PRODUCTS, SAMPLE_PERSON, isLight, qrText, surfacesOf,
   type BadgeType, type Person, type Product, type Sponsor, type Surface, type SurfaceDesign, type Variation,
@@ -72,7 +73,7 @@ const near = (a: string, b: string) => {
 };
 
 /** Removes anything that would run code; designs are layout only. */
-const clean = (html: string) => html.replace(/<script[\s\S]*?<\/script>/gi, "").replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi, "");
+const clean = cleanPastedHtml;
 
 /** A person's entry QR code as inline SVG (vector, so it prints sharp), in a dark brand colour on white, with room to scan from a phone. */
 const entryQr = (text: string, dark: string) =>

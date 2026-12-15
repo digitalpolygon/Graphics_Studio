@@ -161,7 +161,9 @@ async function http(url: string, init: RequestInit & { timeoutMs?: number }): Pr
   return json;
 }
 
-const base = (c: Connection) => (c.baseUrl?.trim() || PROVIDERS[c.provider].defaultBaseUrl || "").replace(/\/$/, "");
+// Only "OpenAI-compatible" connections have their own address: the Claude, ChatGPT and Gemini keys always go to their
+// provider (a changed address could otherwise send the key anywhere).
+const base = (c: Connection) => ((c.provider === "openai-compatible" ? c.baseUrl?.trim() : "") || PROVIDERS[c.provider].defaultBaseUrl || "").replace(/\/$/, "");
 
 async function call(conn: Connection, system: string, prompt: string, files: string[], schema: object, timeoutMs?: number): Promise<Raw> {
   const parts = filesToParts(files);

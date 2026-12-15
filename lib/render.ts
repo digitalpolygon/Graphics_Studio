@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import Handlebars from "handlebars";
@@ -231,7 +232,7 @@ export function formatOf(w: number, h: number) {
  * is shrunk step by step (down to 60%) instead of being clipped. Only plain-text slots; add data-nofit to opt out.
  * Runs after fonts load in previews; exports and audits call window.__fit() themselves before measuring.
  */
-const FIT_SCRIPT = `<script>
+const FIT_SCRIPT = (nonce: string) => `<script nonce="${nonce}">
 window.__fit = function () {
   document.querySelectorAll(".canvas [data-slot]").forEach(function (el) {
     if (el.hasAttribute("data-nofit") || !el.textContent.trim()) return;
@@ -246,6 +247,20 @@ window.__fit = function () {
 };
 document.fonts.ready.then(function () { window.__fit(); });
 </script>`;
+
+/**
+ * The policy every rendered design carries. AI-written and pasted markup is filtered, but a filter can miss something,
+ * and previews run in the app's own origin (the editor reaches into them): so only our own script (with this render's
+ * nonce) may run, nothing may be fetched or posted, and images, fonts and media come only from the app.
+ */
+function csp(baseUrl: string, nonce?: string) {
+  let self = "'self'";
+  try {
+    self = new URL(baseUrl).origin;
+  } catch {}
+  const script = nonce ? `'nonce-${nonce}'` : "'none'";
+  return `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${script}; style-src 'unsafe-inline' ${self}; img-src ${self} data: blob:; font-src ${self} data:; media-src ${self} data: blob:; connect-src 'none'; form-action 'none'; frame-src 'none'; base-uri ${self}">`;
+}
 
 /**
  * Several pages that share one stylesheet (the slides of a deck, the pages of a document) as one HTML document:
@@ -274,6 +289,7 @@ ${h.compile(p.html)({ ...input.data, ...p.data, brand, logo: logoFor(brand, inpu
   const baseCss = fs.readFileSync(path.join(PARTIALS, "base.css"), "utf8");
   return `<!doctype html>
 <html><head><meta charset="utf-8">
+${csp(input.baseUrl)}
 <base href="${input.baseUrl.replace(/\/$/, "")}/">
 <meta name="viewport" content="width=${width}">
 <style>${await fontFaceCss(brand)}</style>
@@ -304,9 +320,11 @@ export async function renderDocument(input: RenderInput): Promise<string> {
   }
   const baseCss = fs.readFileSync(path.join(PARTIALS, "base.css"), "utf8");
   const format = formatOf(width, height);
+  const nonce = crypto.randomBytes(12).toString("base64");
 
   return `<!doctype html>
 <html><head><meta charset="utf-8">
+${csp(input.baseUrl, nonce)}
 <base href="${input.baseUrl.replace(/\/$/, "")}/">
 <meta name="viewport" content="width=${width}">
 <style>${await fontFaceCss(brand)}</style>
@@ -319,6 +337,6 @@ export async function renderDocument(input: RenderInput): Promise<string> {
 <div class="canvas tpl-${tpl.id}" data-template="${tpl.id}" data-theme="${input.variation}" data-format="${format}" style="--w:${width}px;--h:${height}px">
 ${content}
 </div>
-${FIT_SCRIPT}
+${FIT_SCRIPT(nonce)}
 </body></html>`;
 }

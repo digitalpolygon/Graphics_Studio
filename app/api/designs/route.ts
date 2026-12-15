@@ -6,10 +6,9 @@ import { defaultData, getTemplate } from "@/lib/templates";
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
   const trash = q.get("trash") === "1";
-  const active = await activeBrandId();
+  const [active, designs, trashed] = await Promise.all([activeBrandId(), trash ? null : listDesigns(), listTrash()]);
   const want = q.get("brand") ?? active;
   const mine = <T extends { brand?: string }>(list: T[]) => (want === "all" ? list : list.filter((d) => (d.brand ?? active) === want));
-  const [designs, trashed] = await Promise.all([trash ? null : listDesigns(), listTrash()]);
   return Response.json({ designs: mine(designs ?? trashed), trashCount: mine(trashed).length });
 }
 

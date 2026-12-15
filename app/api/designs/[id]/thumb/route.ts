@@ -9,14 +9,26 @@ export const runtime = "nodejs";
 
 // GET ?variation=light[&size=large][&layout=<size id>]: JPEG thumbnail for the Posts page (480 px; "large" 1080 px wide for the
 // video editor's preview), optionally in another layout (e.g. "story"); cached per design version (older ones are removed).
+const thumbKey = (id: string, large: boolean, layout: string, variation: string, version: string) =>
+  `${keys.data}/thumbs/${id}-${large ? "L" : ""}${layout ? `${layout}-` : ""}${variation.replace(/[^\w-]/g, "")}-${version.replace(/[:.]/g, "")}.jpg`;
+const jpeg = (img: Uint8Array) => new Response(new Uint8Array(img), { headers: { "Content-Type": "image/jpeg", "Cache-Control": "max-age=31536000, immutable" } });
+
 export async function GET(req: Request, ctx: RouteContext<"/api/designs/[id]/thumb">) {
-  const d = await getDesign((await ctx.params).id);
+  const q = new URL(req.url).searchParams;
+  const id = (await ctx.params).id;
+  const large = q.get("size") === "large";
+  const layout = q.get("layout")?.replace(/[^\w-]/g, "") || "";
+  // the page passes the post's version (v = its updatedAt): a thumbnail made already is sent without loading the post
+  const v = q.get("v");
+  if (v && q.get("variation") && /^[\w-]+$/.test(id)) {
+    const hit = await storage.read(thumbKey(id, large, layout, q.get("variation")!, v));
+    if (hit) return jpeg(hit);
+  }
+  const d = await getDesign(id);
   if (!d?.body) return new Response("Not found", { status: 404 });
-  const variation = new URL(req.url).searchParams.get("variation") ?? (await getSettings()).variations[0];
-  const large = new URL(req.url).searchParams.get("size") === "large";
-  const layout = new URL(req.url).searchParams.get("layout")?.replace(/[^\w-]/g, "") || "";
-  const prefix = `${keys.data}/thumbs/${d.id}-${large ? "L" : ""}${layout ? `${layout}-` : ""}${variation.replace(/[^\w-]/g, "")}-`;
-  const key = `${prefix}${d.updatedAt.replace(/[:.]/g, "")}.jpg`;
+  const variation = q.get("variation") ?? (await getSettings()).variations[0];
+  const key = thumbKey(d.id, large, layout, variation, d.updatedAt);
+  const prefix = key.slice(0, key.lastIndexOf("-") + 1);
   let img = await storage.read(key);
   if (!img) {
     try {
@@ -32,5 +44,5 @@ export async function GET(req: Request, ctx: RouteContext<"/api/designs/[id]/thu
     const stale = (await storage.list(`${keys.data}/thumbs`)).filter((e) => e.key.startsWith(prefix) && e.key !== key).map((e) => e.key);
     await storage.remove(stale);
   }
-  return new Response(new Uint8Array(img), { headers: { "Content-Type": "image/jpeg", "Cache-Control": "max-age=31536000, immutable" } });
+  return jpeg(img);
 }

@@ -24,10 +24,14 @@ export async function POST(req: Request) {
     kind?: PostKind;
   };
   if (!message?.trim()) return Response.json({ error: "Empty message" }, { status: 400 });
+  // only files filed into the asset library or reference designs may be attached, never other project files
+  const files = attachments?.filter((a) => typeof a?.path === "string" && /^(assets|reference-designs)\/[^\0]+$/.test(a.path) && !a.path.split("/").includes(".."));
   try {
     const design = await beginGeneration({ message: message.trim(), designId, sizeId, kind: kind === "blog" ? "blog" : "social" });
     const baseUrl = originOf(req);
-    after(() => runGeneration({ designId: design.id, message: message.trim(), sizeId: design.sizeId, attachments, attachmentUsage, connectionId, baseUrl }));
+    // on Vercel the work after the response shares this request's time limit (with a margin for saving)
+    const deadline = process.env.VERCEL ? Date.now() + (maxDuration - 15) * 1000 : undefined;
+    after(() => runGeneration({ designId: design.id, message: message.trim(), sizeId: design.sizeId, attachments: files, attachmentUsage, connectionId, baseUrl, deadline }));
     return Response.json({ design });
   } catch (e) {
     console.error(e);

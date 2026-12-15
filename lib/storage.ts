@@ -165,9 +165,15 @@ async function blobCall<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-// One request reads the brand, settings etc. several times: small files are reused for 2 s (writes here clear them).
+// One request reads the brand, settings etc. several times: small files and folder listings are reused for 2 s
+// (writes here clear them).
 const recent = new Map<string, { at: number; body: Buffer | null }>();
+const recentLists = new Map<string, { at: number; entries: Entry[] }>();
 const RECENT_MS = 2000;
+const forget = (key: string) => {
+  recent.delete(key);
+  for (const p of recentLists.keys()) if (key.startsWith(p)) recentLists.delete(p);
+};
 
 const blobDriver: Driver = {
   async get(key) {
@@ -187,17 +193,19 @@ const blobDriver: Driver = {
     return body;
   },
   async put(key, body) {
-    recent.delete(key);
+    forget(key);
     await blobCall(() => s3().send(new PutObjectCommand({ Bucket: BUCKET, Key: safeKey(key), Body: body, ContentType: mimeOf(key) })));
   },
   async del(keys) {
-    keys.forEach((k) => recent.delete(k));
+    keys.forEach(forget);
     for (let i = 0; i < keys.length; i += 1000) {
       const batch = keys.slice(i, i + 1000).map((k) => ({ Key: safeKey(k) }));
       await blobCall(() => s3().send(new DeleteObjectsCommand({ Bucket: BUCKET, Delete: { Objects: batch, Quiet: true } })));
     }
   },
   async list(prefix) {
+    const hit = recentLists.get(dirKey(prefix));
+    if (hit && Date.now() - hit.at < RECENT_MS) return hit.entries;
     const out: Entry[] = [];
     let cursor: string | undefined;
     do {
@@ -205,6 +213,8 @@ const blobDriver: Driver = {
       out.push(...(r.Contents ?? []).map((b) => ({ key: b.Key!, size: b.Size ?? 0, mtime: (b.LastModified ?? new Date()).toISOString() })));
       cursor = r.IsTruncated ? r.NextContinuationToken : undefined;
     } while (cursor);
+    recentLists.set(dirKey(prefix), { at: Date.now(), entries: out });
+    if (recentLists.size > 200) recentLists.clear();
     return out;
   },
 };
@@ -439,23 +449,58 @@ export async function signedUrl(key: string, operation: "get" | "put" = "get") {
 /** Vercel Functions can't send more than ~4.5 MB, so bigger files are handed out as short-lived signed links. */
 const MAX_INLINE = 4 * 1024 * 1024;
 
-export async function fileResponse(key: string, headers: Record<string, string> = {}): Promise<Response> {
+/** A path segment from a URL; a malformed %-escape gives a key no file has (so a 404, not a crash). */
+export const decode = (s: string) => {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return "\0";
+  }
+};
+
+/** Types a browser could run script in when the file is opened directly: served sandboxed. */
+const ACTIVE = /\.(svg|html?|xml|xhtml)$/i;
+
+/**
+ * A stored file as an HTTP response, with an ETag so the browser revalidates with a 304 instead of downloading again.
+ * Large files on blob storage are a redirect to a short-lived signed URL.
+ */
+export async function fileResponse(key: string, headers: Record<string, string> = {}, req?: Request): Promise<Response> {
   const notFound = () => new Response("Not found", { status: 404 });
   try {
     safeKey(key);
   } catch {
     return notFound();
   }
+  // a shipped default that isn't stored is read from the project folder without asking the bucket again
+  let st: Entry | null;
+  let fromDisk = !blob;
   if (blob) {
-    // not stored (yet): maybe a shipped default
-    let size = (await headObject(key))?.size ?? -1;
-    if (size < 0 && isBundled(key) && !(await removedSet()).has(key) && fs.statSync(abs(key)).size > MAX_INLINE) {
-      await driver.put(key, fs.readFileSync(abs(key)));
-      size = fs.statSync(abs(key)).size;
+    st = await headObject(key);
+    if (!st && isBundled(key) && !(await removedSet()).has(key)) {
+      const s = fs.statSync(abs(key));
+      st = { key, size: s.size, mtime: s.mtime.toISOString() };
+      fromDisk = true;
     }
-    if (size > MAX_INLINE) return new Response(null, { status: 302, headers: { Location: await signedUrl(key), "Cache-Control": "no-store" } });
+  } else st = await storage.stat(key);
+  if (!st) return notFound();
+
+  const etag = `"${st.size.toString(36)}-${Date.parse(st.mtime).toString(36)}"`;
+  const head: Record<string, string> = {
+    "Content-Type": mimeOf(key),
+    ETag: etag,
+    "Last-Modified": new Date(st.mtime).toUTCString(),
+    "X-Content-Type-Options": "nosniff",
+    ...(ACTIVE.test(key) ? { "Content-Security-Policy": "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; font-src 'self' data:; sandbox" } : {}),
+    ...headers,
+  };
+  if (req?.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers: head });
+
+  if (blob && st.size > MAX_INLINE) {
+    if (fromDisk) await driver.put(key, fs.readFileSync(abs(key)));
+    return new Response(null, { status: 302, headers: { Location: await signedUrl(key), "Cache-Control": "no-store" } });
   }
-  const body = await storage.read(key);
+  const body = fromDisk ? fs.readFileSync(abs(key)) : await driver.get(key);
   if (!body) return notFound();
-  return new Response(new Uint8Array(body), { headers: { "Content-Type": mimeOf(key), ...headers } });
+  return new Response(new Uint8Array(body), { headers: head });
 }
