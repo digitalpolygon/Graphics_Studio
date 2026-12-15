@@ -67,6 +67,10 @@ export type Design = {
   favorite?: boolean;
   /** Every AI call made for this post (generation, self-check, captions, file sorting). */
   usage?: CallUsage[];
+  /** Set while the AI works on a message for this post (so a reload or another tab picks it up); cleared when it ends. */
+  pending?: { message: string; startedAt: string };
+  /** The last message whose generation failed, with the reason; cleared by the next message. */
+  failed?: { message: string; error: string; at: string };
   /** Set when moved to the trash (only ever by the user, after confirming). */
   deletedAt?: string;
 };

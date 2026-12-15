@@ -5,11 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Preview from "./Preview";
 import { Copy, Download, FileText, FolderDown, Images, LayoutTemplate, Paperclip, PencilRuler, Smartphone, Sparkles, Star, Trash2, Type, Undo2, X } from "lucide-react";
-import Editor from "./Editor";
+import dynamic from "next/dynamic";
 import EditableTitle from "./EditableTitle";
 import SocialPreview from "./SocialPreview";
 import TextPanel from "./TextPanel";
 import { Button, useConfirm, useToast } from "./ui";
+
+// the canvas editor is large and only needed once someone opens it
+const Editor = dynamic(() => import("./Editor"), { ssr: false });
 import { NextRequestHint, PostUsage, TurnUsage, usageChanged } from "./Usage";
 import { download, fetchJson, kindOf, pageOf, sizesFor, type Attachment, type CallUsage, type Design, type PostKind, type TemplatesResponse } from "@/lib/client";
 
@@ -96,27 +99,69 @@ export default function Generator({ initialId, initialEdit, kind = "social" }: {
         setDesign(d);
         setSizeId(d.sizeId);
         setCaption(d.caption ?? "");
+        if (d.failed) {
+          setError(d.failed.error);
+          setMsg((m) => m || d.failed!.message);
+        }
       })
       .catch(() => setError("Could not load that design."));
   }, [initialId]);
 
-  useEffect(() => {
-    chatEnd.current?.scrollIntoView({ behavior: "smooth" });
-  }, [design?.messages.length, pending]);
+  // The AI works on the server after the request returns (see app/api/generate): the post says so with `pending`,
+  // which survives a reload, so the waiting state and the elapsed time come from the post itself.
+  const running = design?.pending;
+  const waiting = pending ?? running?.message ?? null;
+  const shownPhase = phase ?? (running ? "designing" : null);
 
   useEffect(() => {
-    if (pending === null) return;
-    const start = Date.now();
-    const t = setInterval(() => setElapsed(Math.round((Date.now() - start) / 1000)), 1000);
+    chatEnd.current?.scrollIntoView({ behavior: "smooth" });
+  }, [design?.messages.length, waiting]);
+
+  const isWaiting = waiting !== null;
+  const runningSince = running?.startedAt;
+  useEffect(() => {
+    if (!isWaiting) return;
+    const start = runningSince ? Date.parse(runningSince) : Date.now();
+    const tick = () => setElapsed(Math.max(0, Math.round((Date.now() - start) / 1000)));
+    tick();
+    const t = setInterval(tick, 1000);
     return () => clearInterval(t);
-  }, [pending]);
+  }, [isWaiting, runningSince]);
+
+  // While the post is pending, check it every few seconds until the new version (or the failure) is saved.
+  useEffect(() => {
+    if (!design?.pending) return;
+    const id = design.id;
+    let alive = true;
+    const t = setInterval(async () => {
+      try {
+        const d = await fetchJson<Design>(`/api/designs/${id}`);
+        if (!alive || d.pending) return;
+        setDesign(d);
+        setCaption(d.caption ?? "");
+        setLocalNotes([]);
+        refreshRecent();
+        usageChanged();
+        if (d.failed) {
+          setError(d.failed.error);
+          setMsg((m) => m || d.failed!.message);
+        }
+      } catch {
+        /* try again on the next tick */
+      }
+    }, 2500);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [design?.id, design?.pending?.startedAt]);
 
   function refreshRecent() {
     fetchJson<{ designs: DesignSummary[] }>("/api/designs").then((r) => setRecent(r.designs.filter((x) => kindOf(x) === kind).slice(0, 30)));
   }
 
   async function send(text = msg) {
-    if ((!text.trim() && !files.length) || pending !== null) return;
+    if ((!text.trim() && !files.length) || waiting !== null) return;
     const toUpload = files;
     setPending(text);
     setPendingFiles(toUpload.map((f) => f.name));
@@ -150,14 +195,13 @@ export default function Generator({ initialId, initialEdit, kind = "social" }: {
       }
       stage = "designing";
       setPhase("designing");
-      const res = await fetchJson<{ design: Design; notes: string[] }>("/api/generate", {
+      // returns at once with the post marked pending; the poll above picks up the result (also after a reload)
+      const res = await fetchJson<{ design: Design }>("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: text, designId: design?.id, sizeId, attachments, attachmentUsage, connectionId: aiId || undefined, kind }),
       });
       setDesign(res.design);
-      setCaption(res.design.caption ?? "");
-      setLocalNotes([]);
       if (!design) router.replace(`${page}?d=${res.design.id}`, { scroll: false });
       refreshRecent();
     } catch (e) {
@@ -352,7 +396,7 @@ export default function Generator({ initialId, initialEdit, kind = "social" }: {
         </header>
 
         <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
-          {!design && pending === null && (
+          {!design && waiting === null && (
             <div className="text-sm text-slate-600">
               {blog ? (
                 <p className="mb-3">
@@ -399,7 +443,7 @@ export default function Generator({ initialId, initialEdit, kind = "social" }: {
               </div>
             </div>
           ))}
-          {pending !== null && (
+          {waiting !== null && (
             <>
               <div className="flex max-w-[90%] flex-col items-end gap-1.5 self-end">
                 {pendingFiles.length > 0 && (
@@ -409,13 +453,13 @@ export default function Generator({ initialId, initialEdit, kind = "social" }: {
                     ))}
                   </div>
                 )}
-                {pending && <div className="rounded-2xl rounded-br-sm bg-navy px-3 py-2 text-sm text-white whitespace-pre-wrap">{pending}</div>}
+                {waiting && <div className="rounded-2xl rounded-br-sm bg-navy px-3 py-2 text-sm text-white whitespace-pre-wrap">{waiting}</div>}
               </div>
               <div className="self-start rounded-2xl rounded-bl-sm bg-slate-100 px-3 py-2 text-sm text-slate-600">
                 <span className="inline-block animate-pulse">
-                  {phase === "sorting" ? `Looking at your files and putting them in the right folders… ${elapsed}s` : `Designing and checking the result… ${elapsed}s`}
+                  {shownPhase === "sorting" ? `Looking at your files and putting them in the right folders… ${elapsed}s` : `Designing and checking the result… ${elapsed}s`}
                 </span>
-                <span className="block text-[11px] text-slate-400">{phase === "sorting" ? "Usually 10–40 seconds" : "Usually 1–3 minutes"}</span>
+                <span className="block text-[11px] text-slate-400">{shownPhase === "sorting" ? "Usually 10–40 seconds" : "Usually 1–3 minutes"}</span>
               </div>
             </>
           )}
@@ -497,10 +541,10 @@ export default function Generator({ initialId, initialEdit, kind = "social" }: {
                 {ais.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
               </select>
             )}
-            <button type="button" onClick={() => fileInput.current?.click()} disabled={pending !== null} title="Attach photos, logos or reference designs (images or PDF)" className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-slate-600 hover:bg-slate-100 disabled:opacity-40">
+            <button type="button" onClick={() => fileInput.current?.click()} disabled={waiting !== null} title="Attach photos, logos or reference designs (images or PDF)" className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-slate-600 hover:bg-slate-100 disabled:opacity-40">
               <Paperclip size={15} /> Attach
             </button>
-            <button disabled={pending !== null || (!msg.trim() && !files.length)} className="rounded-md bg-accent px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-40">
+            <button disabled={waiting !== null || (!msg.trim() && !files.length)} className="rounded-md bg-accent px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-40">
               {!msg.trim() && files.length ? "Save files" : design ? "Refine" : "Generate"}
             </button>
           </div>
@@ -578,7 +622,7 @@ export default function Generator({ initialId, initialEdit, kind = "social" }: {
             <div className="grid h-[60vh] place-items-center rounded-2xl border-2 border-dashed border-slate-300 text-center text-sm text-slate-400">
               <div>
                 <Sparkles className="mx-auto mb-2 text-slate-300" size={32} />
-                {pending !== null ? "Your variations will appear here…" : "Describe a graphic in the chat to get started."}
+                {waiting !== null ? "Your variations will appear here…" : "Describe a graphic in the chat to get started."}
               </div>
             </div>
           ) : !blog && view === "social" ? (
@@ -710,7 +754,7 @@ function SaveTemplateDialog({
             </p>
             <div className="mt-6 flex flex-wrap justify-end gap-2">
               <Button onClick={onClose}>Close</Button>
-              <Link href="/library"><Button>Open library</Button></Link>
+              <Link href="/posts?tab=templates"><Button>Open templates</Button></Link>
             </div>
           </>
         ) : (

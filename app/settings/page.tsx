@@ -7,7 +7,6 @@ import { SettingsIcon } from "lucide-react";
 import { Button, PageLoading, SidePanel, SideItem, useToast } from "@/components/ui";
 import Connections from "@/components/Connections";
 import Backup from "@/components/Backup";
-import { UsagePanel } from "@/components/Usage";
 
 type SettingsResponse = {
   settings: Settings;
@@ -19,7 +18,6 @@ const TABS = [
   { id: "output", label: "Sizes & export", hint: "Formats, variations, quality" },
   { id: "creative", label: "Creative mode", hint: "Extra instructions for ✦ Creative" },
   { id: "connections", label: "Connections", hint: "Claude, Gemini, ChatGPT and other AIs" },
-  { id: "usage", label: "Claude plan usage", hint: "Plan limits and tokens used" },
   { id: "backup", label: "Backup & restore", hint: "Export or import everything (.studio.zip)" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
@@ -115,7 +113,7 @@ export default function SettingsPage() {
             <h2 className="text-xl font-bold tracking-tight text-navy">{TABS.find((t) => t.id === tab)!.label}</h2>
             {status && <p className={`text-xs ${status.kind === "ok" ? "text-emerald-600" : "text-red-600"}`}>{status.text}</p>}
           </div>
-          <div className={`flex items-center gap-2 ${tab === "connections" || tab === "usage" || tab === "backup" ? "hidden" : ""}`}>
+          <div className={`flex items-center gap-2 ${tab === "connections" || tab === "backup" ? "hidden" : ""}`}>
             {dirty[tab] && (
               <Button onClick={() => setDraft((d) => (d ? { ...d, ...pick(res, tab) } : d))}>
                 Discard
@@ -129,7 +127,6 @@ export default function SettingsPage() {
 
         <div className="flex-1 p-8">
           {tab === "connections" && <Connections />}
-          {tab === "usage" && <UsagePanel />}
           {tab === "backup" && <Backup />}
           {tab === "creative" && (
             <div className="max-w-4xl">

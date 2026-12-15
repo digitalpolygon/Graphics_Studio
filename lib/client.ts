@@ -49,6 +49,9 @@ export type Design = {
   audit?: Record<string, AuditIssue[]>;
   caption?: string;
   usage?: CallUsage[];
+  /** Set while the AI works on a message (see lib/designs.ts). */
+  pending?: { message: string; startedAt: string };
+  failed?: { message: string; error: string; at: string };
   favorite?: boolean;
   extras?: PastedElement[];
   savedTemplate?: string;

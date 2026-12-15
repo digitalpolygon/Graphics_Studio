@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, Loader2, Palette, Plus, Trash2, Upload } from "lucide-react";
+import { Check, Download, FileUp, Loader2, Palette, Plus, Trash2, Upload } from "lucide-react";
 import { fetchJson, type RenderSpec } from "@/lib/client";
 import { Button, PageLoading, SideItem, SidePanel, Tabs, useConfirm, useToast } from "@/components/ui";
 import Preview from "@/components/Preview";
@@ -74,7 +74,7 @@ export default function BrandsPage() {
   const [tab, setTab] = useState<Tab>("identity");
   const [saving, setSaving] = useState(false);
   const [version, setVersion] = useState(0);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<"" | "new" | "import">("");
   const toast = useToast();
   const confirm = useConfirm();
 
@@ -174,23 +174,42 @@ export default function BrandsPage() {
         title="Brands"
         className="w-64"
         action={
-          <button onClick={() => setAdding(!adding)} title="Add a brand" className="rounded-md p-1.5 text-slate-500 hover:bg-white hover:text-navy">
-            <Plus size={16} />
-          </button>
+          <span className="flex">
+            <button onClick={() => setAdding(adding === "import" ? "" : "import")} title="Import a brand (.brand.zip)" className="rounded-md p-1.5 text-slate-500 hover:bg-white hover:text-navy">
+              <FileUp size={16} />
+            </button>
+            <button onClick={() => setAdding(adding === "new" ? "" : "new")} title="Add a brand" className="rounded-md p-1.5 text-slate-500 hover:bg-white hover:text-navy">
+              <Plus size={16} />
+            </button>
+          </span>
         }
       >
-        {adding && (
+        {adding === "new" && (
           <NewBrand
             brands={brands}
-            onCancel={() => setAdding(false)}
+            onCancel={() => setAdding("")}
             onCreated={(r) => {
               setBrands(r.brands);
               setActive(r.active);
               open(r.id);
               setTab("identity");
-              setAdding(false);
+              setAdding("");
               window.dispatchEvent(new Event("brands-changed"));
               toast("Brand added. Upload its logo, then set its colours, fonts and instructions.");
+            }}
+          />
+        )}
+        {adding === "import" && (
+          <ImportBrand
+            onCancel={() => setAdding("")}
+            onImported={async (r) => {
+              const list = await fetchJson<{ active: string; brands: Summary[] }>("/api/brands");
+              setBrands(list.brands);
+              setActive(list.active);
+              open(r.id);
+              setAdding("");
+              window.dispatchEvent(new Event("brands-changed"));
+              toast(`${r.name} ${r.replaced ? "updated" : "imported"}${r.fonts.length ? ` with ${r.fonts.join(", ")}` : ""}`);
             }}
           />
         )}
@@ -202,7 +221,7 @@ export default function BrandsPage() {
           </SideItem>
         ))}
         <p className="mt-auto pt-4 text-xs leading-5 text-slate-500">
-          The <b>active</b> brand is used for new posts, videos, merch and the speaker kit. Switch it from the sidebar at any time. Each post keeps the brand it was made with.
+          The <b>active</b> brand is used for new posts, videos, merch and document templates. Switch it from the sidebar at any time. Each post keeps the brand it was made with.
         </p>
       </SidePanel>
 
@@ -223,6 +242,14 @@ export default function BrandsPage() {
                     <Check size={15} /> Use for new posts
                   </Button>
                 )}
+                <a
+                  href={dirty ? undefined : `/api/brands/${id}/export`}
+                  aria-disabled={dirty}
+                  title={dirty ? "Save first" : "Download this brand as one .brand.zip file (settings, instructions, logos and fonts) to import into another copy of the app"}
+                  className={`inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-300 transition hover:text-navy hover:ring-brand ${dirty ? "pointer-events-none opacity-40" : ""}`}
+                >
+                  <Download size={15} /> Export
+                </a>
                 {dirty && <Button onClick={() => setDraft({ brand: structuredClone(saved.brand), guidelines: saved.guidelines })}>Discard</Button>}
                 <Button variant="accent" onClick={save} disabled={!dirty || saving}>
                   {saving ? "Saving…" : "Save"}
@@ -276,7 +303,7 @@ function BrandBadge({ brand, large }: { brand: Pick<Brand, "name" | "logo" | "co
     return (
       <span className={`grid shrink-0 place-items-center overflow-hidden bg-white p-1 ring-1 ring-slate-200 ${box}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/assets/${src}`} alt="" className="max-h-full max-w-full object-contain" />
+        <img src={`/assets/${src}`} alt="" className="h-full w-full object-contain" />
       </span>
     );
   return (
@@ -330,6 +357,85 @@ function NewBrand({ brands, onCancel, onCreated }: { brands: Summary[]; onCancel
   );
 }
 
+/**
+ * What designs use for an empty logo slot (same order as logoFor in lib/render.ts): white versions fall back to the
+ * white logo, then to the colour version turned white; stacked logo and mark fall back to the logo.
+ */
+function fallbackOf(l: Logos, key: keyof Logos): { file: string; invert: boolean; from: string } | null {
+  const color = key === "stacked" || key === "stackedWhite" ? (l.stacked ? "stacked" : "main") : key === "mark" || key === "markWhite" ? (l.mark ? "mark" : "main") : "main";
+  const name = (k: string) => LOGO_SLOTS.find((s) => s.key === k)!.label.toLowerCase().replace(/^logo/, "the logo").replace(/^stacked/, "the stacked").replace(/^icon/, "the icon");
+  if (!key.endsWith("White")) return key !== "main" && l[color as keyof Logos] ? { file: l[color as keyof Logos]!, invert: false, from: name(color) } : null;
+  if (key !== "white" && l.white) return { file: l.white, invert: false, from: name("white") };
+  const c = l[color as keyof Logos];
+  return c ? { file: c, invert: true, from: `${name(color)}, turned white` } : null;
+}
+
+type Imported = { id: string; name: string; replaced: boolean; fonts: string[] };
+
+/** Brands → Import: reads a .brand.zip first, then adds it (or replaces the brand with the same id). */
+function ImportBrand({ onCancel, onImported }: { onCancel: () => void; onImported: (r: Imported) => void }) {
+  const [file, setFile] = useState<File | null>(null);
+  const [peek, setPeek] = useState<{ id: string; name: string; exists: boolean } | null>(null);
+  const [replace, setReplace] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const send = (f: File, mode: string) => {
+    const form = new FormData();
+    form.append("file", f);
+    form.append("mode", mode);
+    return fetchJson<never>("/api/brands/import", { method: "POST", body: form });
+  };
+  async function choose(f: File) {
+    setFile(f);
+    setPeek(null);
+    setBusy(true);
+    try {
+      setPeek(await send(f, "check"));
+    } catch (e) {
+      toast(errText(e), "err");
+      setFile(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function run() {
+    if (!file || !peek) return;
+    setBusy(true);
+    try {
+      onImported(await send(file, peek.exists && replace ? "replace" : "new"));
+    } catch (e) {
+      toast(errText(e), "err");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="mb-3 flex flex-col gap-2 rounded-lg bg-white p-3 text-xs text-slate-600 ring-1 ring-slate-200">
+      <p>Choose a <code>.brand.zip</code> exported from the Brands page of this or another copy of the app (e.g. this computer → the live app).</p>
+      <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-dashed border-slate-300 px-2 py-3 font-medium text-brand hover:border-brand">
+        {busy && !peek ? <Loader2 size={13} className="animate-spin" /> : <FileUp size={13} />} {file ? file.name : "Choose file"}
+        <input type="file" accept=".zip,application/zip" className="hidden" onChange={(e) => e.target.files?.[0] && choose(e.target.files[0])} />
+      </label>
+      {peek && (
+        <>
+          <p className="text-sm text-navy"><b>{peek.name}</b></p>
+          {peek.exists && (
+            <div className="flex flex-col gap-1">
+              <span>A brand with this id is already here.</span>
+              <label className="flex items-center gap-1.5"><input type="radio" checked={replace} onChange={() => setReplace(true)} /> Replace it with this version</label>
+              <label className="flex items-center gap-1.5"><input type="radio" checked={!replace} onChange={() => setReplace(false)} /> Add as a separate copy</label>
+            </div>
+          )}
+        </>
+      )}
+      <div className="flex justify-end gap-2">
+        <Button type="button" size="sm" variant="ghost" onClick={onCancel}>Cancel</Button>
+        <Button size="sm" variant="primary" onClick={run} disabled={!peek || busy}>{busy && peek ? "Importing…" : peek?.exists && replace ? "Replace brand" : "Import brand"}</Button>
+      </div>
+    </div>
+  );
+}
+
 function Identity({ brand, set, onRemove, canRemove }: { brand: Brand; set: (p: Partial<Brand>) => void; onRemove: () => void; canRemove: boolean }) {
   const [busy, setBusy] = useState<keyof Logos | null>(null);
   const toast = useToast();
@@ -360,7 +466,7 @@ function Identity({ brand, set, onRemove, canRemove }: { brand: Brand; set: (p: 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {LOGO_SLOTS.map((s) => {
           const src = brand.logo[s.key];
-          const fallback = !src && s.dark ? (brand.logo[s.key.replace("White", "") as keyof Logos] ?? brand.logo.main) : undefined;
+          const shown = src ? { file: src, invert: false, from: "" } : fallbackOf(brand.logo, s.key);
           return (
             <div key={s.key} className="rounded-lg bg-white p-3 ring-1 ring-slate-200">
               <div className="mb-2 flex items-start justify-between gap-2">
@@ -378,14 +484,15 @@ function Identity({ brand, set, onRemove, canRemove }: { brand: Brand; set: (p: 
                   </label>
                 </div>
               </div>
-              <div className={`grid h-28 place-items-center rounded-md p-3 ${s.dark ? "bg-slate-800" : "bg-slate-50"}`}>
-                {src || fallback ? (
+              <div className={`relative h-28 overflow-hidden rounded-md p-3 ${s.dark ? "bg-slate-800" : "bg-slate-50"}`}>
+                {shown ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={`/assets/${src ?? fallback}`} alt="" className="max-h-full max-w-full object-contain" style={!src ? { filter: "brightness(0) invert(1)", opacity: 0.6 } : undefined} />
+                  <img src={`/assets/${shown.file}`} alt="" className="h-full w-full object-contain" style={shown.invert ? { filter: "brightness(0) invert(1)" } : undefined} />
                 ) : (
-                  <span className="text-xs text-slate-400">No file</span>
+                  <span className="grid h-full place-items-center text-xs text-slate-400">No file</span>
                 )}
               </div>
+              {shown?.from && <p className="mt-1.5 text-[11px] text-slate-400">Not uploaded: designs use {shown.from}.</p>}
             </div>
           );
         })}

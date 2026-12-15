@@ -20,7 +20,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
  * - "fs"   (default, local): keys are files in the project folder, exactly as before.
  * - "blob" (on Vercel when R2_BUCKET etc. are set, or anywhere with STUDIO_STORAGE=blob): keys are private objects in a
  *   Cloudflare R2 bucket (or any S3-compatible store, via S3_ENDPOINT).
- *   The files that ship with the app (brand, config, prompts, templates, assets, reference designs) stay readable
+ *   The files that ship with the app (brands, config, prompts, templates, assets, reference designs) stay readable
  *   as defaults until they're saved over; deleting one records it in _meta/removed.json so it stays deleted.
  */
 const ROOT = process.cwd();
@@ -51,7 +51,7 @@ const missing = (e: unknown) => {
 };
 
 /** Folders whose shipped files act as defaults on blob storage. */
-const BUNDLED = ["brand/", "config/", "prompts/", "templates/", "assets/", "reference-designs/"];
+const BUNDLED = ["brands/", "config/", "prompts/", "templates/", "assets/", "reference-designs/"];
 const REMOVED = "_meta/removed.json";
 
 const MIME: Record<string, string> = {

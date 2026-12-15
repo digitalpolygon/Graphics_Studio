@@ -1,6 +1,52 @@
 [
-  {"family": "DM Sans", "file": "DMSans", "weights": [400, 500, 700, 800, 900]},
-  {"family": "Inter", "file": "Inter", "weights": [400, 500, 600, 700]},
-  {"family": "Montserrat", "file": "Montserrat", "weights": [500, 600, 700, 800]},
-  {"family": "Norwester", "file": "Norwester", "weights": [400]}
+  {
+    "family": "DM Sans",
+    "file": "DMSans",
+    "weights": [
+      400,
+      500,
+      700,
+      800,
+      900
+    ]
+  },
+  {
+    "family": "Inter",
+    "file": "Inter",
+    "weights": [
+      400,
+      500,
+      600,
+      700
+    ]
+  },
+  {
+    "family": "JetBrains Mono",
+    "file": "JetBrainsMono",
+    "weights": [
+      300,
+      400,
+      500,
+      600,
+      700,
+      800
+    ]
+  },
+  {
+    "family": "Montserrat",
+    "file": "Montserrat",
+    "weights": [
+      500,
+      600,
+      700,
+      800
+    ]
+  },
+  {
+    "family": "Norwester",
+    "file": "Norwester",
+    "weights": [
+      400
+    ]
+  }
 ]

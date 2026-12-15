@@ -23,7 +23,7 @@ const MAX_BYTES = 3 * 1024 ** 3;
 /** What a backup holds: the current contents of these folders (shipped defaults included)… */
 const INCLUDE = [keys.data, keys.brands, "config", keys.prompts, keys.templates, keys.assets, keys.references];
 /** …except working files the app recreates, backups themselves, and files that are part of the app's code. */
-const EXCLUDE = [/^data\/(review|thumbs|inbox|backups|imports)\//, /^data\/live-sync\.json$/, /^data\/videos\/renders\//, /^templates\/_/, /\.tmp$/];
+const EXCLUDE = [/^data\/(review|thumbs|inbox|backups|imports|jobs)\//, /^data\/live-sync\.json$/, /^data\/videos\/renders\//, /^templates\/_/, /\.tmp$/];
 /** Already-compressed formats are stored as they are (deflating them again only costs time). */
 const STORED = /\.(png|jpe?g|webp|gif|avif|woff2?|zip)$/i;
 

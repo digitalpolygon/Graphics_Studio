@@ -3,14 +3,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Archive, Copy, DatabaseBackup, Download, ExternalLink, FolderDown, LayoutGrid, RotateCcw, Search, Sparkles, Star, Trash2 } from "lucide-react";
+import { Archive, Copy, DatabaseBackup, Download, ExternalLink, FolderDown, LayoutGrid, Pencil, RotateCcw, Search, Sparkles, Star, Trash2, X } from "lucide-react";
 import { Button, PageHeader, Segmented, SelectionBar, Tabs, useConfirm, useToast } from "@/components/ui";
 import { exportBackup } from "@/components/Backup";
 import { PushToLive } from "@/components/PushToLive";
-import { fetchJson, kindOf, pageOf, type Category, type PostKind, type Settings } from "@/lib/client";
+import { fetchJson, kindOf, pageOf, type Category, type PostKind, type Settings, type TemplateMeta } from "@/lib/client";
 import BulkDownload from "@/components/BulkDownload";
 import { fmtTokens } from "@/components/Usage";
 import EditableTitle from "@/components/EditableTitle";
+import TemplateGrid from "@/components/TemplateGrid";
 
 type Summary = {
   id: string;
@@ -34,10 +35,13 @@ export default function PostsPage() {
   const router = useRouter();
   const toast = useToast();
   const confirm = useConfirm();
-  const [view, setView] = useState<"all" | "trash">("all");
+  const [view, setView] = useState<"all" | "templates" | "trash">("all");
   const [items, setItems] = useState<Summary[] | null>(null);
   const [trashCount, setTrashCount] = useState(0);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [templates, setTemplates] = useState<TemplateMeta[] | null>(null);
+  const [tplCategory, setTplCategory] = useState("");
+  const [editingCats, setEditingCats] = useState(false);
   const [q, setQ] = useState("");
   const [type, setType] = useState<"" | PostKind>("");
   const [sort, setSort] = useState<"updated" | "created" | "title">("updated");
@@ -49,6 +53,11 @@ export default function PostsPage() {
   const [downloading, setDownloading] = useState(false);
   const search = useRef<HTMLInputElement>(null);
   const lastClicked = useRef<string | null>(null);
+
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get("tab");
+    if (t === "templates" || t === "trash") setView(t);
+  }, []);
 
   const load = useCallback(async () => {
     const r = await fetchJson<{ designs: Summary[]; trashCount: number }>(`/api/designs${view === "trash" ? "?trash=1" : ""}`);
@@ -62,7 +71,8 @@ export default function PostsPage() {
     load();
   }, [load]);
   useEffect(() => {
-    fetchJson<{ categories: Category[]; settings: Settings }>("/api/templates").then((r) => {
+    fetchJson<{ templates: TemplateMeta[]; categories: Category[]; settings: Settings }>("/api/templates").then((r) => {
+      setTemplates(r.templates);
       setCategories(r.categories);
       setSettings(r.settings);
     });
@@ -77,6 +87,25 @@ export default function PostsPage() {
     );
     return [...list].sort((a, b) => (sort === "title" ? a.title.localeCompare(b.title) : (sort === "created" ? b.createdAt.localeCompare(a.createdAt) : b.updatedAt.localeCompare(a.updatedAt))));
   }, [items, q, type, sort, starred]);
+
+  async function saveCategories(list: Category[]) {
+    try {
+      setCategories(await fetchJson<Category[]>("/api/categories", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(list) }));
+    } catch (e) {
+      toast(`Couldn't save categories: ${(e as Error).message}`, "err");
+    }
+  }
+  const tplCounts = useMemo(() => {
+    const c: Record<string, number> = {};
+    templates?.forEach((t) => (c[t.category] = (c[t.category] ?? 0) + 1));
+    return c;
+  }, [templates]);
+
+  const shownTemplates = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return (templates ?? []).filter((t) => (!tplCategory || t.category === tplCategory) && (!needle || `${t.name} ${catName(t.category)}`.toLowerCase().includes(needle)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [templates, q, tplCategory, categories]);
 
   /** Click toggles one post; shift-click selects every post between it and the last one clicked. */
   function toggle(id: string, range: boolean) {
@@ -101,14 +130,14 @@ export default function PostsPage() {
         e.preventDefault();
         search.current?.focus();
       } else if (e.key === "Escape") setSelected(new Set());
-      else if (e.key.toLowerCase() === "a" && (e.metaKey || e.ctrlKey)) {
+      else if (view !== "templates" && e.key.toLowerCase() === "a" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         setSelected(new Set(shown.map((d) => d.id)));
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [shown, downloading]);
+  }, [shown, downloading, view]);
 
   const groups = useMemo(() => {
     if (sort === "title") return [["", shown]] as [string, Summary[]][];
@@ -235,19 +264,28 @@ export default function PostsPage() {
           onChange={setView}
           options={[
             { id: "all", label: "All posts", count: view === "all" && items ? items.length : undefined },
+            { id: "templates", label: "Templates", count: templates?.length },
             { id: "trash", label: "Trash", count: trashCount || undefined },
           ]}
         />
         <div className="flex flex-wrap items-center gap-2 pb-3">
           <label className="relative">
             <Search size={15} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input ref={search} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search title, prompt, caption" title="Search title, prompt or caption (press /)" className="field w-64 pl-8 pr-8 focus:w-72" />
+            <input ref={search} value={q} onChange={(e) => setQ(e.target.value)} placeholder={view === "templates" ? "Search templates" : "Search title, prompt, caption"} title={view === "templates" ? "Search template names (press /)" : "Search title, prompt or caption (press /)"} className="field w-64 pl-8 pr-8 focus:w-72" />
             <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-slate-200 bg-slate-50 px-1.5 text-[10px] font-medium text-slate-400">/</kbd>
           </label>
-          <Segmented value={type || "any"} onChange={(v) => setType(v === "any" ? "" : v)} title="Type of post" options={[["any", "All"], ["social", "Social"], ["blog", "Blog"]]} />
+          {view === "templates" ? (
+            <select value={tplCategory} onChange={(e) => setTplCategory(e.target.value)} className="field py-1.5" title="Category">
+              <option value="">All categories</option>
+              {categories.map((c) => <option key={c.id} value={c.id}>{c.name} ({tplCounts[c.id] ?? 0})</option>)}
+            </select>
+          ) : (
+            <Segmented value={type || "any"} onChange={(v) => setType(v === "any" ? "" : v)} title="Type of post" options={[["any", "All"], ["social", "Social"], ["blog", "Blog"]]} />
+          )}
           {settings && settings.variations.length > 1 && (
             <Segmented value={thumbVariation} onChange={setThumbVariation} title="Preview thumbnails in this variation" options={settings.variations.map((v) => [v, <span key={v} className="capitalize">{v}</span>])} />
           )}
+          {view !== "templates" && <>
           <button
             onClick={() => setStarred((v) => !v)}
             aria-pressed={starred}
@@ -261,9 +299,70 @@ export default function PostsPage() {
             <option value="created">Date created</option>
             <option value="title">Title A–Z</option>
           </select>
+          </>}
+          {view === "templates" && (
+            <Button onClick={() => setEditingCats((v) => !v)} aria-pressed={editingCats} title="Rename, add or delete template categories">
+              {editingCats ? <><X size={14} /> Done</> : <><Pencil size={14} /> Edit categories</>}
+            </Button>
+          )}
         </div>
       </PageHeader>
 
+      {view === "templates" ? (
+        <div className="p-8">
+          {editingCats && (
+            <div className="mb-6 flex animate-rise flex-wrap items-center gap-2 rounded-xl bg-white p-4 ring-1 ring-slate-200">
+              {categories.map((c, i) => (
+                <div key={c.id} className="flex items-center rounded-lg ring-1 ring-slate-300">
+                  <input
+                    defaultValue={c.name}
+                    onBlur={(e) => {
+                      if (e.target.value.trim() && e.target.value !== c.name) {
+                        const next = [...categories];
+                        next[i] = { ...c, name: e.target.value };
+                        saveCategories(next);
+                      }
+                    }}
+                    className="w-36 rounded-l-lg bg-transparent px-2 py-1 text-sm focus:outline-none"
+                  />
+                  <button
+                    title={tplCounts[c.id] ? "Move its templates to another category first" : "Delete category"}
+                    disabled={!!tplCounts[c.id]}
+                    onClick={() => {
+                      if (tplCategory === c.id) setTplCategory("");
+                      saveCategories(categories.filter((x) => x.id !== c.id));
+                    }}
+                    className="px-2 text-slate-400 hover:text-red-600 disabled:opacity-30"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const input = e.currentTarget.elements.namedItem("name") as HTMLInputElement;
+                  if (input.value.trim()) saveCategories([...categories, { id: "", name: input.value }]);
+                  input.value = "";
+                }}
+                className="flex gap-1"
+              >
+                <input name="name" placeholder="New category" className="field w-40 px-2 py-1" />
+                <button className="rounded-lg bg-navy px-2.5 text-sm text-white transition hover:bg-brand">Add</button>
+              </form>
+            </div>
+          )}
+          {!templates || !settings ? (
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-6">{Array.from({ length: 6 }, (_, i) => <div key={i} className="aspect-square animate-shimmer rounded-xl bg-gradient-to-r from-slate-200/60 via-white/80 to-slate-200/60 bg-[length:200%_100%]" />)}</div>
+          ) : shownTemplates.length ? (
+            <TemplateGrid templates={shownTemplates} categories={categories} settings={settings} variation={thumbVariation} animKey={tplCategory} />
+          ) : (
+            <div className="grid animate-rise place-items-center rounded-2xl border-2 border-dashed border-slate-300 bg-white/50 py-20 text-center text-slate-500">
+              {templates.length ? "No templates match your filters." : "No templates yet. Use Save as template on any post to add one."}
+            </div>
+          )}
+        </div>
+      ) : (
       <div className={`p-8 ${selected.size ? "pb-28" : ""}`}>
         {!items && <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-6">{Array.from({ length: 6 }, (_, i) => <div key={i} className="aspect-[4/5] animate-shimmer rounded-2xl bg-gradient-to-r from-slate-200/60 via-white/80 to-slate-200/60 bg-[length:200%_100%]" />)}</div>}
         {items && !shown.length && (
@@ -338,6 +437,7 @@ export default function PostsPage() {
           </section>
         ))}
       </div>
+      )}
       <SelectionBar count={selected.size} noun="post" onClear={() => setSelected(new Set())}>
         {selected.size < shown.length && <Button variant="ghost" className="text-white/80 hover:bg-white/10 hover:text-white" onClick={() => setSelected(new Set(shown.map((d) => d.id)))}>Select all {shown.length}</Button>}
         {view === "all" ? (

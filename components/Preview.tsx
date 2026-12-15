@@ -5,7 +5,8 @@ import type { RenderSpec, Size } from "@/lib/client";
 
 /**
  * Live preview: renders the template server-side (same HTML the exporter screenshots)
- * and shows it in a sandboxed iframe scaled to fit the container width.
+ * and shows it in a sandboxed iframe scaled to fit the container width. It renders only once scrolled near the
+ * viewport, so long grids don't render every template at once.
  */
 export default function Preview({
   spec,
@@ -25,9 +26,18 @@ export default function Preview({
   const [html, setHtml] = useState("");
   const [boxW, setBoxW] = useState(0);
   const [error, setError] = useState("");
+  const [seen, setSeen] = useState(false);
   const key = JSON.stringify(spec);
 
   useEffect(() => {
+    if (seen || !box.current) return;
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setSeen(true), { rootMargin: "400px" });
+    io.observe(box.current);
+    return () => io.disconnect();
+  }, [seen]);
+
+  useEffect(() => {
+    if (!seen) return;
     const ctrl = new AbortController();
     const t = setTimeout(async () => {
       try {
@@ -48,7 +58,7 @@ export default function Preview({
       clearTimeout(t);
       ctrl.abort();
     };
-  }, [key, debounceMs]);
+  }, [key, debounceMs, seen]);
 
   useEffect(() => {
     if (!box.current) return;

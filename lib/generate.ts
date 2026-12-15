@@ -12,6 +12,7 @@ import type { AuditIssue } from "./audit";
 import type { Attachment } from "./attachments";
 import { kindOf, sizesFor, type PostKind } from "./postKind";
 import { scratchDir, storage } from "./storage";
+import { settle, withHeartbeat } from "./jobs";
 
 type GenOutput = {
   reply: string;
@@ -251,8 +252,8 @@ function attachmentsBlock(list?: Attachment[]): string {
 
 export type GenerateResult = { design: Design; reply: string; notes: string[] };
 
-export async function generate(opts: {
-  designId?: string;
+type GenerateOpts = {
+  designId: string;
   message: string;
   sizeId?: string;
   /** Files attached to this message (already filed into /assets or /reference-designs). */
@@ -261,19 +262,55 @@ export async function generate(opts: {
   attachmentUsage?: CallUsage[];
   /** Which connected AI to use first (Settings → Connections); default = the first enabled one. */
   connectionId?: string;
-  /** Kind of a new post (an existing post keeps its own). */
-  kind?: PostKind;
   baseUrl: string;
-}): Promise<GenerateResult> {
+};
+
+/** Thrown when the post already has a generation running. */
+export class BusyError extends Error {}
+
+/**
+ * Step 1, inside the request: loads the post (or creates it, for the first message), checks the request and saves the
+ * post marked `pending`, so a reload finds it. Step 2 (runGeneration) does the AI work after the response.
+ */
+export async function beginGeneration(opts: { designId?: string; message: string; sizeId?: string; kind?: PostKind }): Promise<Design> {
   const settings = await getSettings();
-  const d = (opts.designId && (await getDesign(opts.designId))) || newDesign(opts.message, opts.sizeId ?? settings.defaultSize, await activeBrandId(), "creative", opts.kind);
+  const found = opts.designId ? await getDesign(opts.designId) : null;
+  if (opts.designId && !found) throw new Error("That post no longer exists.");
+  const d = found ? await settle(found) : newDesign(opts.message, opts.sizeId ?? settings.defaultSize, await activeBrandId(), "creative", opts.kind);
+  if (d.pending) throw new BusyError("The AI is still working on the previous message for this post.");
   const kind = kindOf(d);
-  const blog = kind === "blog";
   // A post only ever uses sizes of its own kind (blog posts: the blog size only).
   const own = sizesFor(settings.sizes, kind);
-  if (!own.length) throw new Error(blog ? "No blog size is set up. Add one in Settings → Sizes and set its type to Blog." : "No social sizes are set up in Settings → Sizes.");
+  if (!own.length) throw new Error(kind === "blog" ? "No blog size is set up. Add one in Settings → Sizes and set its type to Blog." : "No social sizes are set up in Settings → Sizes.");
   if (opts.sizeId && own.some((s) => s.id === opts.sizeId)) d.sizeId = opts.sizeId;
   if (!own.some((s) => s.id === d.sizeId)) d.sizeId = (await findSize(undefined, kind)).id;
+  d.pending = { message: opts.message, startedAt: new Date().toISOString() };
+  delete d.failed;
+  await saveDesign(d);
+  return d;
+}
+
+/** Step 2, after the response: the AI work for a pending post. Never throws: a failure is saved on the post. */
+export async function runGeneration(opts: GenerateOpts): Promise<void> {
+  try {
+    const { notes } = await withHeartbeat(opts.designId, () => generate(opts));
+    if (notes.length) console.log(`[generate ${opts.designId}]`, notes.join("; "));
+  } catch (e) {
+    console.error(e);
+    const d = await getDesign(opts.designId);
+    if (!d) return;
+    d.failed = { message: opts.message, error: (e as Error).message || "The AI couldn't make this design.", at: new Date().toISOString() };
+    delete d.pending;
+    await saveDesign(d);
+  }
+}
+
+async function generate(opts: GenerateOpts): Promise<GenerateResult> {
+  const settings = await getSettings();
+  const d = await getDesign(opts.designId);
+  if (!d) throw new Error("That post no longer exists.");
+  const kind = kindOf(d);
+  const blog = kind === "blog";
   // Every post is a creative concept inside the fixed brand system (older "brand" posts switch over when refined).
   d.mode = "creative";
   const size = await findSize(d.sizeId, kind);
@@ -386,6 +423,8 @@ export async function generate(opts: {
   d.messages.push({ role: "user", text: opts.message, at: new Date().toISOString(), attachments: opts.attachments?.length ? opts.attachments : undefined });
   d.messages.push({ role: "assistant", text: reply, at: new Date().toISOString(), usage: calls });
   d.usage = [...(d.usage ?? []), ...calls];
+  delete d.pending;
+  delete d.failed;
   await saveDesign(d);
   return { design: d, reply, notes: [...new Set(notes)] };
 }

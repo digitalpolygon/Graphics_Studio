@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, ViewTransition } from "react";
-import { Check, ChevronsUpDown, Clapperboard, Images, LayoutGrid, LogOut, LayoutTemplate, Newspaper, Palette, PanelLeftClose, PanelLeftOpen, Plus, Presentation, Settings, Shirt, Sparkles } from "lucide-react";
+import { Check, ChevronsUpDown, Clapperboard, Images, LayoutGrid, LogOut, Newspaper, Palette, PanelLeftClose, PanelLeftOpen, Plus, Presentation, Settings, Shirt, Sparkles } from "lucide-react";
 
 const NAV = [
   { href: "/generate", label: "Create", icon: Sparkles },
@@ -11,9 +11,8 @@ const NAV = [
   // made and rendered on a computer (needs ffmpeg); the live app shows the pushed videos
   { href: "/videos", label: "Videos", icon: Clapperboard },
   { href: "/posts", label: "Posts", icon: LayoutGrid },
-  { href: "/library", label: "Templates", icon: LayoutTemplate },
   { href: "/merch", label: "Merch & print", icon: Shirt },
-  { href: "/speaker-kit", label: "Speaker kit", icon: Presentation },
+  { href: "/document-templates", label: "Document templates", icon: Presentation },
   { href: "/gallery", label: "Gallery", icon: Images },
   { href: "/brands", label: "Brands", icon: Palette },
   { href: "/settings", label: "Settings", icon: Settings },
@@ -186,7 +185,7 @@ function BrandIcon({ brand, light }: { brand?: BrandSummary; light?: boolean }) 
     return (
       <span className={`grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-md bg-white p-1 ${light ? "ring-1 ring-slate-200" : ""}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/assets/${src}`} alt="" className="max-h-full max-w-full object-contain" />
+        <img src={`/assets/${src}`} alt="" className="h-full w-full object-contain" />
       </span>
     );
   return (

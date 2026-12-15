@@ -27,7 +27,7 @@ export default function Studio({ id }: { id: string }) {
 
   if (!res) return <div className="p-8 text-slate-500">Loading…</div>;
   const meta = res.templates.find((t) => t.id === id);
-  if (!meta) return <div className="p-8">Template not found. <Link href="/library" className="text-brand underline">Back</Link></div>;
+  if (!meta) return <div className="p-8">Template not found. <Link href="/posts?tab=templates" className="text-brand underline">Back</Link></div>;
   const sizes = sizesFor(res.settings.sizes, "social");
   const size = sizes.find((s) => s.id === sizeId) ?? sizes[0];
   const variations = res.settings.variations;
@@ -56,7 +56,7 @@ export default function Studio({ id }: { id: string }) {
   return (
     <div className="flex min-h-screen">
       <section className="flex-1 min-w-0 p-8">
-        <Link href="/library" className="text-sm text-brand hover:underline">← Library</Link>
+        <Link href="/posts?tab=templates" className="text-sm text-brand hover:underline">← Templates</Link>
         <header className="mt-2 mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-navy">{meta.name}</h1>

@@ -20,7 +20,7 @@ const STATE = `${keys.data}/live-sync.json`;
 const REMOVED = "_meta/removed.json";
 const INCLUDE = [keys.data, keys.brands, "config", keys.prompts, keys.templates, keys.assets, keys.references];
 const EXCLUDE = [
-  /^data\/(review|inbox|backups|imports)\//,
+  /^data\/(review|inbox|backups|imports|jobs)\//,
   /^data\/(connections\.json|usage-log\.jsonl|usage-limits\.json|live-sync\.json)$/,
   /^templates\/_/,
   /\.tmp$/,

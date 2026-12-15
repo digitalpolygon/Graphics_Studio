@@ -1,0 +1,148 @@
+{
+  "name": "Digital Polygon",
+  "logo": {
+    "main": "brands/digital-polygon/dp-dark-logo.svg",
+    "white": "brands/digital-polygon/dp-light-logo.svg",
+    "mark": "brands/digital-polygon/dp-mark.svg",
+    "markWhite": "brands/digital-polygon/dp-mark-white.svg"
+  },
+  "info": {
+    "tagline": "The team for projects that cannot fail.",
+    "website": "digitalpolygon.com",
+    "socials": [
+      {
+        "icon": "globe",
+        "label": "Website",
+        "handle": "digitalpolygon.com"
+      }
+    ]
+  },
+  "colors": {
+    "primary": {
+      "hex": "#0B1D35",
+      "label": "Navy (headlines, dark backgrounds)"
+    },
+    "secondary": {
+      "hex": "#0052CC",
+      "label": "Blue pressed (chips, icons, buttons with white text)"
+    },
+    "accent": {
+      "hex": "#0B6AFF",
+      "label": "Electric blue (highlighted words, rules, links)"
+    },
+    "dark": {
+      "hex": "#06122A",
+      "label": "Deep navy (darkest background)"
+    },
+    "light": {
+      "hex": "#EEF4FF",
+      "label": "Blue wash (light background tint)"
+    },
+    "text": {
+      "hex": "#475569",
+      "label": "Slate (body copy on light)"
+    },
+    "muted": {
+      "hex": "#7B859A",
+      "label": "Mute (secondary text)"
+    },
+    "white": {
+      "hex": "#FFFFFF",
+      "label": "White"
+    },
+    "cyan": {
+      "hex": "#1CD6C7",
+      "label": "Cyan (gradient start; highlights on dark only)"
+    },
+    "sky": {
+      "hex": "#05ABFF",
+      "label": "Sky (gradient middle; highlights on dark only)"
+    },
+    "gradientblue": {
+      "hex": "#0A6AFF",
+      "label": "Gradient blue (gradient end)"
+    },
+    "cyansoft": {
+      "hex": "#7DEEE2",
+      "label": "Soft cyan (subtle accents on dark)"
+    },
+    "navyraised": {
+      "hex": "#132846",
+      "label": "Raised navy (cards on dark)"
+    },
+    "surface": {
+      "hex": "#F5F7FB",
+      "label": "Surface (cards and panels on light)"
+    },
+    "line": {
+      "hex": "#E2E8F0",
+      "label": "Line (borders, dividers)"
+    },
+    "ink": {
+      "hex": "#1D252C",
+      "label": "Logo ink"
+    }
+  },
+  "fonts": {
+    "heading": {
+      "family": "Inter",
+      "file": "Inter",
+      "weights": [
+        400,
+        500,
+        600,
+        700
+      ]
+    },
+    "body": {
+      "family": "Inter",
+      "file": "Inter",
+      "weights": [
+        400,
+        500,
+        600,
+        700
+      ]
+    },
+    "display": {
+      "family": "Inter",
+      "file": "Inter",
+      "weights": [
+        400,
+        500,
+        600,
+        700
+      ]
+    },
+    "condensed": {
+      "family": "JetBrains Mono",
+      "file": "JetBrainsMono",
+      "weights": [
+        300,
+        400,
+        500,
+        600,
+        700,
+        800
+      ]
+    }
+  },
+  "typography": {
+    "headlineMaxChars": 48,
+    "subtextMaxChars": 160,
+    "ctaMaxChars": 32
+  },
+  "spacing": {
+    "safeMarginPct": 5.5,
+    "cornerRadius": 14,
+    "ctaRadius": 10
+  },
+  "rules": [
+    "Only use colours from this palette; never invent hex values",
+    "The Digital Polygon logo appears top-left (or top-centre on centred layouts), white version on dark; never recolour, stretch or crop it",
+    "Use the brand gradient (cyan #1CD6C7 → sky #05ABFF → blue #0A6AFF) for at most one small accent per design, never on large text",
+    "Never put cyan or sky text on a light background",
+    "Sentence-case headlines, no exclamation marks, no emoji, no hype words",
+    "Write calls to action as text (e.g. 'Start a conversation at digitalpolygon.com'), not buttons"
+  ]
+}

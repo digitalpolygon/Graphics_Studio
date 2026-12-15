@@ -23,13 +23,20 @@ Generation uses your local **Claude Code CLI** (`claude`) and its existing login
 
 ## Brands
 
-- **Several brands, one active:** the brand switcher at the top of the sidebar picks the **active** brand. New posts, videos, merch and speaker kits use it, and the Posts and Videos pages show its work.
+- **Several brands, one active:** the brand switcher at the top of the sidebar picks the **active** brand. New posts, videos, merch and document templates use it, and the Posts and Videos pages show its work.
 - **Each post keeps its brand:** a post is always shown, edited and exported in the brand it was made with, even after you switch brands.
 - **Everything the AI knows comes from the brand:** before every design, refinement, self-check, caption and video script, the AI reads that brand's instructions first, then its logo, details, palette and fonts. The instructions override the AI's defaults, so chat requests can stay short.
 - **Light, dark and mixed looks** are made automatically from the core colours, so every template works in every brand.
 - **Brand guard:** the server enforces the brand on everything the AI writes. Colours outside the palette are snapped to the nearest brand colour, other fonts are replaced, and only images from `/assets` are allowed.
 - **History:** every save of the instructions keeps the previous version (**Previous versions**).
 - **Delete a brand** from *Name & logo* (you type its name to confirm). Its posts stay and open with the active brand. You can't delete the last brand.
+
+### Export and import a brand
+
+- **Export** (in the brand's header) downloads one `<brand>.brand.zip` with everything the brand needs: its settings, instructions and their previous versions, logo files, and the files of the fonts it uses.
+- **Import** (the ⇪ button above the brand list) adds a `.brand.zip` to this copy of the app, e.g. from your computer to the live app, or to a teammate's computer. Fonts the app doesn't have yet are added to its font library.
+- When a brand with the same id is already there, choose **Replace it with this version** (to update it, e.g. after editing it locally) or **Add as a separate copy**.
+- Every file is checked against its checksum before anything is saved. Posts aren't included: to move posts as well, use Settings → Backup & restore, or Push to live.
 
 Brands are stored in `brands/<id>/` (`brand.json` and `guidelines.md`, with old versions in `history/`). Their logos are uploaded to `assets/brands/<id>/`. A **Sample Brand** ships with the app so you can try it straight away.
 
@@ -38,6 +45,7 @@ Brands are stored in `brands/<id>/` (`brand.json` and `guidelines.md`, with old 
 - Every post (its chat, every AI version, canvas edits, caption and accessibility results) is saved as a file in `data/designs/` the moment it changes. Brands, settings, templates and prompts are plain files too.
 - Closing the app or coming back weeks later changes nothing. The AI needs no retraining, because it reads your brand and files on every request.
 - Files are written atomically (temp file + rename), so shutting down mid-save can't corrupt a post.
+- **Refreshing while the AI designs is safe.** The post is saved as soon as you send a message and the AI keeps working on the server; reload, switch pages or close the tab and the post picks the result up when you come back. If the app itself restarts mid-design, the post says so and offers your message again.
 - **Nothing is deleted automatically.** Deleting a post needs a confirmation and moves it to **Posts → Trash**. "Delete forever" in the Trash asks you to type `DELETE`.
 - **Backup & restore:** Settings → **Backup & restore** exports one compressed `.studio.zip` with everything: posts (including Trash), brands, logos, fonts, settings, prompts, templates, uploaded media, reference designs and the AI connections **including their API keys** (keep the file private).
   - **Replace** makes the app match the backup (best for moving to another computer or to Vercel). **Merge** only adds what you don't have yet.
@@ -74,9 +82,9 @@ Videos live in `data/videos/`, their media in `assets/video/`. Like posts, each 
 
 **Merch & print** designs ID cards and badges (with names and QR codes), lanyards, T-shirts, bags, caps and other printables in the active brand, using its logos, colours, fonts and details. Ask the AI for new designs or start from the built-in ones, then download print-ready files.
 
-## Speaker kit
+## Document templates
 
-**Speaker kit** gives presenters branded templates in the active brand:
+**Document templates** gives presenters branded templates in the active brand:
 - **Presentation:** slide templates at 1920 × 1080, each with title, about the speaker, agenda, section, bullets, text and image, code, key message and thank-you layouts.
 - **Documentation:** A4 templates with cover, contents, chapter, code/figure/table and back cover pages.
 - Every template comes in **Light** and **Dark**. **PowerPoint** and **Word** download editable files (the brand artwork is the background; the text is editable and uses the brand's fonts by name, so presenters should install them).
@@ -84,11 +92,11 @@ Videos live in `data/videos/`, their media in `assets/video/`. Like posts, each 
 
 ## Posts
 
-Every post of the active brand, with its thumbnail, first prompt, category and dates. Search (press `/`), filter by type or **Starred**, and sort. Tick several posts to **Download** them (choose variations, sizes, PNG or JPG, 1–3× resolution), push them to live, or move them to the Trash. From each card you can **Open**, **Duplicate**, **Download** or **Delete** a post.
+Every post of the active brand, with its thumbnail, first prompt, category and dates. Search (press `/`), filter by type or **Starred**, and sort. The **Templates** tab shows the template library right inside Posts (search, filter by category, **Edit categories**, click one to open it). Tick several posts to **Download** them (choose variations, sizes, PNG or JPG, 1–3× resolution), push them to live, or move them to the Trash. From each card you can **Open**, **Duplicate**, **Download** or **Delete** a post.
 
 ## Templates
 
-The **Templates** library holds layouts the AI can fill without designing from scratch, shared by every brand (they use the brand's colour roles and fonts, so they look right in each one). A few starter templates ship with the app; **Save as template** on any post adds your own. Choose **Update an existing template** to change one in place (the previous version is kept in `templates/<id>/history/`).
+The **Templates** library (Posts → Templates) holds layouts the AI can fill without designing from scratch, shared by every brand (they use the brand's colour roles and fonts, so they look right in each one). A few starter templates ship with the app; **Save as template** on any post adds your own. Choose **Update an existing template** to change one in place (the previous version is kept in `templates/<id>/history/`).
 
 ## Edit on the canvas
 
@@ -129,7 +137,7 @@ Connections are stored in `data/connections.json` (git-ignored). Keys can also g
 
 ## Token usage
 
-The sidebar's **Claude plan usage** shows your 5-hour and weekly limits. Each AI reply shows the tokens it used, each post shows its total, and every call is logged in `data/usage-log.jsonl`.
+Each AI reply shows the tokens it used, each post shows its total, and every call is logged in `data/usage-log.jsonl`.
 
 ## Gallery
 

@@ -1,9 +1,11 @@
 import { getDesign, saveDesign, trashDesign, type Design } from "@/lib/designs";
 import { cleanPastedHtml } from "@/lib/editStyles";
+import { settle } from "@/lib/jobs";
 
 export async function GET(_req: Request, ctx: RouteContext<"/api/designs/[id]">) {
   const d = await getDesign((await ctx.params).id);
-  return d ? Response.json(d) : Response.json({ error: "Not found" }, { status: 404 });
+  // a generation that died (app restarted) stops showing as running
+  return d ? Response.json(await settle(d)) : Response.json({ error: "Not found" }, { status: 404 });
 }
 
 // PATCH { data?, styles?, sizeId?, title?, caption?, favorite?, extras?, fields? }: edits from the canvas editor / previews.

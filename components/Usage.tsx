@@ -1,6 +1,6 @@
 "use client";
 
-import { Gauge, RefreshCw, Zap } from "lucide-react";
+import { Zap } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { fetchJson, type CallUsage } from "@/lib/client";
 
@@ -36,99 +36,14 @@ export function useUsage() {
   useEffect(() => {
     load();
     window.addEventListener("usage-changed", load);
-    const t = setInterval(load, 60_000);
+    // no polling in background tabs
+    const t = setInterval(() => !document.hidden && load(), 60_000);
     return () => {
       window.removeEventListener("usage-changed", load);
       clearInterval(t);
     };
   }, [load]);
-  return { data, load, setData };
-}
-
-/** Settings → Claude plan usage: 5-hour and weekly utilisation of your Claude plan, plus tokens used. */
-export function UsagePanel() {
-  const { data, setData } = useUsage();
-  const [refreshing, setRefreshing] = useState(false);
-  const l = data?.limits;
-
-  async function refresh() {
-    setRefreshing(true);
-    try {
-      const res = await fetch("/api/usage", { method: "POST" });
-      setData(await res.json());
-    } finally {
-      setRefreshing(false);
-    }
-  }
-
-  return (
-    <div className="flex max-w-3xl flex-col gap-6">
-      <div className="rounded-xl bg-white p-5 ring-1 ring-slate-200">
-        <div className="mb-4 flex items-center gap-2">
-          <Gauge size={18} className="text-brand" />
-          <h3 className="font-semibold text-navy">Plan limits</h3>
-          {l && <span className="text-xs text-slate-400">as of {new Date(l.updatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>}
-          <button
-            onClick={refresh}
-            disabled={refreshing}
-            title="Check the latest numbers now (makes one tiny AI call)"
-            className="ml-auto flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:border-brand hover:text-navy disabled:opacity-50"
-          >
-            <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} /> Refresh
-          </button>
-        </div>
-        {l?.fiveHour || l?.sevenDay ? (
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Bar label="5-hour limit" w={l.fiveHour} />
-            <Bar label="Weekly limit" w={l.sevenDay} />
-          </div>
-        ) : (
-          <p className="text-sm text-slate-500">Shown after your first AI request (or press Refresh).</p>
-        )}
-        {l?.status && l.status !== "allowed" && (
-          <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm font-medium text-red-700">Limit reached, so new posts will fail until it resets.</p>
-        )}
-      </div>
-
-      {data && (
-        <div className="grid gap-3 sm:grid-cols-3">
-          {([["Today", data.today], ["Last 7 days", data.week], ["All time", data.allTime]] as const).map(([label, t]) => (
-            <div key={label} className="rounded-xl bg-white p-4 ring-1 ring-slate-200">
-              <div className="text-xs font-medium uppercase tracking-wide text-slate-400">{label}</div>
-              <div className="mt-1 text-2xl font-bold text-navy">{fmtTokens(t.tokens)}</div>
-              <div className="text-xs text-slate-500">tokens · {t.calls} AI call{t.calls === 1 ? "" : "s"}</div>
-            </div>
-          ))}
-        </div>
-      )}
-      {data?.perRequest && (
-        <p className="flex items-center gap-1.5 text-sm text-slate-600">
-          <Zap size={14} className="text-accent" /> A request usually takes about <b>{fmtTokens(data.perRequest.tokens)}</b> tokens.
-        </p>
-      )}
-      <p className="text-xs text-slate-500">
-        On a Claude subscription, AI requests aren&apos;t billed separately but count towards these limits. The Create page also warns you when you get close to a limit.
-      </p>
-    </div>
-  );
-}
-
-function Bar({ label, w }: { label: string; w?: LimitWin }) {
-  if (!w) return null;
-  const u = Math.min(1, w.utilization);
-  const color = u >= 0.9 ? "bg-red-500" : u >= 0.7 ? "bg-orange-400" : "bg-emerald-500";
-  return (
-    <div>
-      <div className="mb-1.5 flex justify-between text-sm">
-        <span className="font-medium text-slate-700">{label}</span>
-        <span className="text-slate-500"><b className="text-navy">{pct(u)}</b> used · {pct(1 - u)} left</span>
-      </div>
-      <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-        <div className={`h-full rounded-full ${color}`} style={{ width: `${Math.max(2, u * 100)}%` }} />
-      </div>
-      {w.resetsAt && <span className="text-xs text-slate-400">{resetText(w.resetsAt)}</span>}
-    </div>
-  );
+  return { data, load };
 }
 
 const KIND: Record<string, string> = { generate: "Design", review: "Self-check", caption: "Caption", attachments: "Filing attachments", check: "Usage check", merch: "Print design" };

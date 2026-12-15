@@ -32,8 +32,8 @@ async function fetchBlob(url: string) {
   return res.blob();
 }
 
-/** Speaker kit: branded slide and documentation templates (Light and Dark) and the guidelines speakers follow for their submission. */
-export default function SpeakerKitPage() {
+/** Document templates: branded slide and documentation templates (Light and Dark) and the guidelines speakers follow for their submission. */
+export default function DocumentTemplatesPage() {
   const toast = useToast();
   const [tab, setTab] = useState<Tab>("deck");
   const [data, setData] = useState<{ templates: Meta[]; brand: BrandInfo } | null>(null);
@@ -64,7 +64,7 @@ export default function SpeakerKitPage() {
 
   const kind = tab === "guide" ? null : KINDS[tab];
   const list = data?.templates.filter((t) => t.kind === tab) ?? [];
-  const prefix = data?.brand.slug ?? "speaker-kit";
+  const prefix = data?.brand.slug ?? "document-templates";
   const guide = () => new Blob([data ? guidelinesText(data.brand) : ""], { type: "text/plain" });
 
   /** Runs export jobs one at a time into a ZIP, with progress on `id`. */
@@ -121,7 +121,7 @@ export default function SpeakerKitPage() {
   function wholeKit() {
     if (!kind) return;
     const jobs = list.flatMap((t) => THEMES.map((th) => ({ file: `${slug(t.name)}-${th}.${officeExt(t)}`, url: officeUrl(t, th) })));
-    return zipUp("all", `${prefix}-speaker-kit-${tab === "deck" ? "presentations" : "documentation"}`, jobs);
+    return zipUp("all", `${prefix}-document-templates-${tab === "deck" ? "presentations" : "documentation"}`, jobs);
   }
 
   const busy = !!progress;
@@ -130,7 +130,7 @@ export default function SpeakerKitPage() {
     <div className="flex min-h-screen flex-col">
       <PageHeader
         icon={Presentation}
-        title="Speaker kit"
+        title="Document templates"
         description={`Presentation and documentation templates for speakers in the ${data?.brand.name ?? "active brand"} look, in Light and Dark, with the guidelines to follow for a consistent submission.`}
         actions={
           kind && (
