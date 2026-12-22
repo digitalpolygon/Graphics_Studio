@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import AppNav from "@/components/AppNav";
 import Backdrop from "@/components/Backdrop";
+import { QueueProvider } from "@/components/GenerationQueue";
 import { UIProvider } from "@/components/ui";
 import "./globals.css";
 
@@ -18,8 +19,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full font-sans">
         <Backdrop />
         <UIProvider>
-          <AppNav />
-          <main className="min-w-0 flex-1">{children}</main>
+          <QueueProvider>
+            <AppNav />
+            <main className="min-w-0 flex-1">{children}</main>
+          </QueueProvider>
         </UIProvider>
       </body>
     </html>

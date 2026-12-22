@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { ROOT, activeBrandId, findSize, getBrand, getCategories, getGuidelines, getSettings, keys, promptKey } from "./config";
+import { ROOT, activeBrandId, findSize, getBrand, getCategories, getGuidelines, getSettings, keys, listBrandIds, promptKey } from "./config";
 import { runAI } from "./ai";
 import type { CallUsage } from "./usage";
 import { guard } from "./brandGuard";
@@ -278,11 +278,13 @@ export class BusyError extends Error {}
  * Step 1, inside the request: loads the post (or creates it, for the first message), checks the request and saves the
  * post marked `pending`, so a reload finds it. Step 2 (runGeneration) does the AI work after the response.
  */
-export async function beginGeneration(opts: { designId?: string; message: string; sizeId?: string; kind?: PostKind }): Promise<Design> {
+export async function beginGeneration(opts: { designId?: string; message: string; sizeId?: string; kind?: PostKind; brandId?: string }): Promise<Design> {
   const settings = await getSettings();
   const found = opts.designId ? await getDesign(opts.designId) : null;
   if (opts.designId && !found) throw new Error("That post no longer exists.");
-  const d = found ? await settle(found) : newDesign(opts.message, opts.sizeId ?? settings.defaultSize, await activeBrandId(), "creative", opts.kind);
+  // a queued post keeps the brand that was active when it was queued (if that brand still exists)
+  const brand = opts.brandId && (await listBrandIds()).includes(opts.brandId) ? opts.brandId : await activeBrandId();
+  const d = found ? await settle(found) : newDesign(opts.message, opts.sizeId ?? settings.defaultSize, brand, "creative", opts.kind);
   if (d.pending) throw new BusyError("The AI is still working on the previous message for this post.");
   const kind = kindOf(d);
   // A post only ever uses sizes of its own kind (blog posts: the blog size only).

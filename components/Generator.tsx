@@ -4,17 +4,18 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Preview from "./Preview";
-import { Copy, Download, FileText, FolderDown, Images, LayoutTemplate, Paperclip, PencilRuler, Smartphone, Sparkles, Star, Trash2, Type, Undo2, X } from "lucide-react";
+import { Clock, Copy, Download, FileText, FolderDown, Images, LayoutTemplate, Paperclip, PencilRuler, Smartphone, Sparkles, Star, Trash2, Type, Undo2, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import EditableTitle from "./EditableTitle";
 import SocialPreview from "./SocialPreview";
 import TextPanel from "./TextPanel";
+import { isActive, label, useQueue } from "./GenerationQueue";
 import { Button, useConfirm, useToast } from "./ui";
 
 // the canvas editor is large and only needed once someone opens it
 const Editor = dynamic(() => import("./Editor"), { ssr: false });
 import { NextRequestHint, PostUsage, TurnUsage, usageChanged } from "./Usage";
-import { download, fetchJson, kindOf, pageOf, sizesFor, type Attachment, type CallUsage, type Design, type PostKind, type TemplatesResponse } from "@/lib/client";
+import { download, fetchJson, kindOf, pageOf, sizesFor, type Attachment, type Design, type PostKind, type TemplatesResponse } from "@/lib/client";
 
 const EXAMPLES = [
   "Launch post: our new product is live, with a CTA to try it free",
@@ -33,8 +34,10 @@ type DesignSummary = Pick<Design, "id" | "title" | "category" | "updatedAt" | "k
 /**
  * Chat-based generation: describe a graphic, get Light/Dark side by side, refine, export.
  * kind "blog" = blog post headers (/blog): one blog size only, their own post list, no social preview or templates.
+ * Messages go through the app-wide generation queue (GenerationQueue), so you can leave the page or start the next
+ * post while one is still being made; `jobId` shows a queued new post that the server hasn't created yet.
  */
-export default function Generator({ initialId, initialEdit, kind = "social" }: { initialId?: string; initialEdit?: string; kind?: PostKind }) {
+export default function Generator({ initialId, initialEdit, jobId, kind = "social" }: { initialId?: string; initialEdit?: string; jobId?: string; kind?: PostKind }) {
   const router = useRouter();
   const blog = kind === "blog";
   const page = pageOf(kind);
@@ -43,7 +46,6 @@ export default function Generator({ initialId, initialEdit, kind = "social" }: {
   const [recent, setRecent] = useState<DesignSummary[]>([]);
   const [sizeId, setSizeId] = useState("");
   const [msg, setMsg] = useState("");
-  const [pending, setPending] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
@@ -53,8 +55,6 @@ export default function Generator({ initialId, initialEdit, kind = "social" }: {
   const [socialVar, setSocialVar] = useState("light");
   const [caption, setCaption] = useState("");
   const [files, setFiles] = useState<File[]>([]);
-  const [pendingFiles, setPendingFiles] = useState<string[]>([]);
-  const [phase, setPhase] = useState<"sorting" | "designing" | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [localNotes, setLocalNotes] = useState<Attachment[][]>([]);
   const [tplDialog, setTplDialog] = useState(false);
@@ -66,6 +66,7 @@ export default function Generator({ initialId, initialEdit, kind = "social" }: {
   const toast = useToast();
   const confirm = useConfirm();
   const chatEnd = useRef<HTMLDivElement>(null);
+  const queue = useQueue();
 
   useEffect(() => {
     fetchJson<TemplatesResponse>("/api/templates").then((r) => {
@@ -108,44 +109,83 @@ export default function Generator({ initialId, initialEdit, kind = "social" }: {
   }, [initialId]);
 
   // The AI works on the server after the request returns (see app/api/generate): the post says so with `pending`,
-  // which survives a reload, so the waiting state and the elapsed time come from the post itself.
+  // which survives a reload. Messages still waiting their turn are in the queue: this post's, or (?job=) a new post's.
   const running = design?.pending;
-  const waiting = pending ?? running?.message ?? null;
-  const shownPhase = phase ?? (running ? "designing" : null);
+  const viewJob = jobId && !design ? queue.jobs.find((j) => j.id === jobId) : undefined;
+  const mine = queue.jobs.filter((j) => isActive(j) && (design ? j.designId === design.id : j.id === viewJob?.id));
+  const tracked = mine.some((j) => j.status === "running");
+  // in order: the server's pending message (unless the queue started it), then the queue's
+  const waiting = [
+    ...(running && !tracked ? [{ id: "pending", text: running.message, files: [] as string[], status: "running" as const, since: running.startedAt, note: "" }] : []),
+    ...mine.map((j) => ({ id: j.id, text: j.text, files: j.files.map((f) => f.name), status: j.status, since: j.startedAt, note: label(j, queue.jobs) })),
+  ];
+  const current = waiting.find((w) => w.status !== "queued");
+  const queueBusy = queue.jobs.some(isActive);
 
   useEffect(() => {
     chatEnd.current?.scrollIntoView({ behavior: "smooth" });
-  }, [design?.messages.length, waiting]);
+  }, [design?.messages.length, waiting.length]);
 
-  const isWaiting = waiting !== null;
-  const runningSince = running?.startedAt;
+  const currentSince = current ? current.since ?? "now" : null;
   useEffect(() => {
-    if (!isWaiting) return;
-    const start = runningSince ? Date.parse(runningSince) : Date.now();
+    if (!currentSince) return;
+    const start = currentSince === "now" ? Date.now() : Date.parse(currentSince);
     const tick = () => setElapsed(Math.max(0, Math.round((Date.now() - start) / 1000)));
     tick();
     const t = setInterval(tick, 1000);
     return () => clearInterval(t);
-  }, [isWaiting, runningSince]);
+  }, [currentSince]);
 
-  // While the post is pending, check it every few seconds until the new version (or the failure) is saved.
+  // A queued new post: once the server has created it, show it; if it failed before that, put the message back.
+  const failedJob = viewJob?.status === "failed" && !viewJob.designId ? viewJob : undefined;
+  const [restored, setRestored] = useState<string>();
+  if (failedJob && restored !== failedJob.id) {
+    setRestored(failedJob.id);
+    setError(failedJob.error ?? "");
+    setMsg(failedJob.text);
+    setFiles(failedJob.files);
+  }
   useEffect(() => {
-    if (!design?.pending) return;
+    if (viewJob?.designId) router.replace(`${page}?d=${viewJob.designId}`, { scroll: false });
+    else if (failedJob) {
+      queue.dismiss(failedJob.id);
+      router.replace(page, { scroll: false });
+    }
+  }, [viewJob?.designId, failedJob?.id]);
+
+  function loaded(d: Design) {
+    setDesign(d);
+    setCaption(d.caption ?? "");
+    setLocalNotes([]);
+    refreshRecent();
+    usageChanged();
+    if (d.failed) {
+      setError(d.failed.error);
+      setMsg((m) => m || d.failed!.message);
+    }
+  }
+
+  // The queue says when it starts or finishes a message for this post.
+  useEffect(() => {
+    if (!design) return;
+    const id = design.id;
+    const onChange = (e: Event) => {
+      if ((e as CustomEvent<string>).detail === id) fetchJson<Design>(`/api/designs/${id}`).then(loaded, () => {});
+    };
+    window.addEventListener("design-changed", onChange);
+    return () => window.removeEventListener("design-changed", onChange);
+  }, [design?.id]);
+
+  // A pending post the queue isn't following (started before a reload, or in another tab): check it every few
+  // seconds until the new version (or the failure) is saved.
+  useEffect(() => {
+    if (!design?.pending || tracked) return;
     const id = design.id;
     let alive = true;
     const t = setInterval(async () => {
       try {
         const d = await fetchJson<Design>(`/api/designs/${id}`);
-        if (!alive || d.pending) return;
-        setDesign(d);
-        setCaption(d.caption ?? "");
-        setLocalNotes([]);
-        refreshRecent();
-        usageChanged();
-        if (d.failed) {
-          setError(d.failed.error);
-          setMsg((m) => m || d.failed!.message);
-        }
+        if (alive && !d.pending) loaded(d);
       } catch {
         /* try again on the next tick */
       }
@@ -154,64 +194,45 @@ export default function Generator({ initialId, initialEdit, kind = "social" }: {
       alive = false;
       clearInterval(t);
     };
-  }, [design?.id, design?.pending?.startedAt]);
+  }, [design?.id, design?.pending?.startedAt, tracked]);
 
   function refreshRecent() {
     fetchJson<{ designs: DesignSummary[] }>("/api/designs").then((r) => setRecent(r.designs.filter((x) => kindOf(x) === kind).slice(0, 30)));
   }
 
   async function send(text = msg) {
-    if ((!text.trim() && !files.length) || waiting !== null) return;
-    const toUpload = files;
-    setPending(text);
-    setPendingFiles(toUpload.map((f) => f.name));
-    setElapsed(0);
+    if (!text.trim() && !files.length) return;
+    if (!text.trim()) return saveFiles();
+    // Generate/Refine wait their turn in the queue; the form is free again straight away
+    const id = queue.enqueue({ kind, text: text.trim(), files, designId: design?.id, title: design?.title, sizeId, connectionId: aiId || undefined });
     setMsg("");
     setFiles([]);
     setError("");
-    let stage: "sorting" | "designing" = "sorting";
+    if (!design) router.replace(`${page}?job=${id}`, { scroll: false });
+  }
+
+  // Files only: just file them, no design run.
+  async function saveFiles() {
+    const toUpload = files;
+    setBusy("files");
+    setFiles([]);
+    setError("");
     try {
-      let attachments: Attachment[] = [];
-      let attachmentUsage: CallUsage[] = [];
-      if (toUpload.length) {
-        setPhase("sorting");
-        const fd = new FormData();
-        toUpload.forEach((f) => fd.append("files", f));
-        fd.append("message", text);
-        if (design) fd.append("designId", design.id);
-        if (!text.trim()) fd.append("recordOnly", "1");
-        const filed = await fetchJson<{ attachments: Attachment[]; usage?: CallUsage }>("/api/attachments", { method: "POST", body: fd });
-        attachments = filed.attachments;
-        // counted on the post with the design request (or already recorded in the chat for files-only messages)
-        if (filed.usage && text.trim()) attachmentUsage = [filed.usage];
-        usageChanged();
-        toast(`Saved ${attachments.length} file${attachments.length > 1 ? "s" : ""}: ${[...new Set(attachments.map((a) => a.path.split("/").slice(0, -1).join("/")))].join(", ")}`);
-        if (!text.trim()) {
-          // files only: just file them, no design run
-          if (design) setDesign(await fetchJson<Design>(`/api/designs/${design.id}`));
-          else setLocalNotes((n) => [...n, attachments]);
-          return;
-        }
-      }
-      stage = "designing";
-      setPhase("designing");
-      // returns at once with the post marked pending; the poll above picks up the result (also after a reload)
-      const res = await fetchJson<{ design: Design }>("/api/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text, designId: design?.id, sizeId, attachments, attachmentUsage, connectionId: aiId || undefined, kind }),
-      });
-      setDesign(res.design);
-      if (!design) router.replace(`${page}?d=${res.design.id}`, { scroll: false });
-      refreshRecent();
+      const fd = new FormData();
+      toUpload.forEach((f) => fd.append("files", f));
+      fd.append("message", "");
+      if (design) fd.append("designId", design.id);
+      fd.append("recordOnly", "1");
+      const filed = await fetchJson<{ attachments: Attachment[] }>("/api/attachments", { method: "POST", body: fd });
+      const attachments = filed.attachments;
+      toast(`Saved ${attachments.length} file${attachments.length > 1 ? "s" : ""}: ${[...new Set(attachments.map((a) => a.path.split("/").slice(0, -1).join("/")))].join(", ")}`);
+      if (design) setDesign(await fetchJson<Design>(`/api/designs/${design.id}`));
+      else setLocalNotes((n) => [...n, attachments]);
     } catch (e) {
       setError((e as Error).message.replace(/^\d+ /, ""));
-      setMsg(text);
-      if (stage === "sorting") setFiles(toUpload); // upload failed: give the files back
+      setFiles(toUpload); // upload failed: give the files back
     } finally {
-      setPending(null);
-      setPendingFiles([]);
-      setPhase(null);
+      setBusy("");
       usageChanged();
     }
   }
@@ -396,7 +417,7 @@ export default function Generator({ initialId, initialEdit, kind = "social" }: {
         </header>
 
         <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
-          {!design && waiting === null && (
+          {!design && !waiting.length && (
             <div className="text-sm text-slate-600">
               {blog ? (
                 <p className="mb-3">
@@ -443,26 +464,33 @@ export default function Generator({ initialId, initialEdit, kind = "social" }: {
               </div>
             </div>
           ))}
-          {waiting !== null && (
-            <>
+          {waiting.map((w) => (
+            <div key={w.id} className="contents">
               <div className="flex max-w-[90%] flex-col items-end gap-1.5 self-end">
-                {pendingFiles.length > 0 && (
+                {w.files.length > 0 && (
                   <div className="flex flex-wrap justify-end gap-1">
-                    {pendingFiles.map((n) => (
+                    {w.files.map((n) => (
                       <span key={n} className="flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-[11px] text-slate-600"><Paperclip size={11} /> {n}</span>
                     ))}
                   </div>
                 )}
-                {waiting && <div className="rounded-2xl rounded-br-sm bg-navy px-3 py-2 text-sm text-white whitespace-pre-wrap">{waiting}</div>}
+                <div className={`rounded-2xl rounded-br-sm px-3 py-2 text-sm text-white whitespace-pre-wrap ${w.status === "queued" ? "bg-navy/60" : "bg-navy"}`}>{w.text}</div>
               </div>
               <div className="self-start rounded-2xl rounded-bl-sm bg-slate-100 px-3 py-2 text-sm text-slate-600">
-                <span className="inline-block animate-pulse">
-                  {shownPhase === "sorting" ? `Looking at your files and putting them in the right folders… ${elapsed}s` : `Designing and checking the result… ${elapsed}s`}
+                {w.status === "queued" ? (
+                  <span className="flex items-center gap-1.5"><Clock size={13} /> In the queue · {w.note.replace(/^Waiting · /, "")}</span>
+                ) : (
+                  <span className="inline-block animate-pulse">
+                    {w.status === "uploading" ? `Looking at your files and putting them in the right folders… ${elapsed}s` : `Designing and checking the result… ${elapsed}s`}
+                  </span>
+                )}
+                <span className="block text-[11px] text-slate-400">
+                  {w.status === "queued" ? "Starts when the ones before it finish" : w.status === "uploading" ? "Usually 10–40 seconds" : "Usually 1–3 minutes"}
+                  {w.status !== "queued" && <> · you can leave this page or start a <button type="button" onClick={() => router.push(page)} className="underline hover:text-brand">new post</button></>}
                 </span>
-                <span className="block text-[11px] text-slate-400">{shownPhase === "sorting" ? "Usually 10–40 seconds" : "Usually 1–3 minutes"}</span>
               </div>
-            </>
-          )}
+            </div>
+          ))}
           {error && <div className="rounded-lg bg-red-50 p-3 text-xs text-red-700 whitespace-pre-wrap">{error}</div>}
           <div ref={chatEnd} />
         </div>
@@ -541,11 +569,16 @@ export default function Generator({ initialId, initialEdit, kind = "social" }: {
                 {ais.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
               </select>
             )}
-            <button type="button" onClick={() => fileInput.current?.click()} disabled={waiting !== null} title="Attach photos, logos or reference designs (images or PDF)" className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-slate-600 hover:bg-slate-100 disabled:opacity-40">
+            <button type="button" onClick={() => fileInput.current?.click()} disabled={busy === "files"} title="Attach photos, logos or reference designs (images or PDF)" className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-slate-600 hover:bg-slate-100 disabled:opacity-40">
               <Paperclip size={15} /> Attach
             </button>
-            <button disabled={waiting !== null || (!msg.trim() && !files.length)} className="rounded-md bg-accent px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-40">
-              {!msg.trim() && files.length ? "Save files" : design ? "Refine" : "Generate"}
+            <button
+              // filing files into a post the AI is still working on could overwrite its chat
+              disabled={busy === "files" || (!msg.trim() && (!files.length || waiting.length > 0))}
+              title={queueBusy && msg.trim() ? "Runs after the generations already in the queue" : undefined}
+              className="rounded-md bg-accent px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-40"
+            >
+              {!msg.trim() && files.length ? (busy === "files" ? "Saving…" : "Save files") : queueBusy ? (design ? "Queue refine" : "Add to queue") : design ? "Refine" : "Generate"}
             </button>
           </div>
         </form>
@@ -622,7 +655,7 @@ export default function Generator({ initialId, initialEdit, kind = "social" }: {
             <div className="grid h-[60vh] place-items-center rounded-2xl border-2 border-dashed border-slate-300 text-center text-sm text-slate-400">
               <div>
                 <Sparkles className="mx-auto mb-2 text-slate-300" size={32} />
-                {waiting !== null ? "Your variations will appear here…" : "Describe a graphic in the chat to get started."}
+                {waiting.length ? "Your variations will appear here…" : "Describe a graphic in the chat to get started."}
               </div>
             </div>
           ) : !blog && view === "social" ? (

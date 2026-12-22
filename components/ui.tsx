@@ -100,7 +100,7 @@ export function UIProvider({ children }: { children: ReactNode }) {
             </div>
           </div>
         )}
-        <div className="pointer-events-none fixed bottom-4 right-4 z-[110] flex flex-col gap-2">
+        <div className="pointer-events-none fixed bottom-[calc(1rem+var(--queue-h,0px))] right-4 z-[110] flex flex-col gap-2">
           {toasts.map((t) => (
             <div
               key={t.id}
