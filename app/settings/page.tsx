@@ -223,20 +223,20 @@ export default function SettingsPage() {
                 </label>
                 {(["generate", "review"] as const).map((k) => (
                   <label key={k} className="text-xs font-medium text-slate-600">
-                    {k === "generate" ? "Design thinking (Claude Code)" : "Self-check thinking (Claude Code)"}
+                    {k === "generate" ? "Design thinking (Claude)" : "Self-check thinking (Claude)"}
                     <select
                       value={draft.settings.effort?.[k] ?? ""}
                       onChange={(e) => setOut({ effort: { ...draft.settings.effort, [k]: (e.target.value || undefined) as Effort | undefined } })}
                       className={`${input} mt-1`}
                     >
-                      <option value="">CLI default</option>
+                      <option value="">Default</option>
                       {(["low", "medium", "high", "xhigh", "max"] as const).map((v) => (
                         <option key={v} value={v}>{v}{v === (k === "generate" ? "high" : "medium") ? " (recommended)" : ""}</option>
                       ))}
                     </select>
                   </label>
                 ))}
-                <p className="col-span-2 -mt-2 text-xs text-slate-500">Most of the wait is the AI thinking. Lower = faster, higher = more careful designs.</p>
+                <p className="col-span-2 -mt-2 text-xs text-slate-500">Most of the wait is the AI thinking. Lower = faster, higher = more careful designs. Applies to Claude Code and the Claude API (Default: the CLI&apos;s own setting for Claude Code, high for the API).</p>
               </div>
             </div>
           )}

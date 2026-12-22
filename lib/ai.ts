@@ -89,7 +89,9 @@ async function runWith<T>(conn: Connection, opts: AIOptions): Promise<{ output: 
     `\n\nAnswer with ONE JSON object that matches this JSON schema exactly (no markdown fences, no extra text):\n${JSON.stringify(opts.schema)}`;
 
   const started = Date.now();
-  let raw = await call(conn, system, prompt, files, opts.schema, opts.timeoutMs);
+  // Claude Code thinks before it answers; ask the API for the same on design work (Settings → effort, default high)
+  const effort = opts.effort ?? (opts.kind === "generate" || opts.kind === "review" || opts.kind === "merch" ? "high" : undefined);
+  let raw = await call(conn, system, prompt, files, opts.schema, opts.timeoutMs, effort);
   let output = parseJson<T>(raw.text, opts.schema);
   // Weaker models sometimes return broken or incomplete JSON: give them one chance to correct it.
   if (output.error) {
@@ -100,6 +102,7 @@ async function runWith<T>(conn: Connection, opts: AIOptions): Promise<{ output: 
       files,
       opts.schema,
       opts.timeoutMs,
+      effort,
     );
     raw = { text: retry.text, usage: sum(raw.usage, retry.usage) };
     output = parseJson<T>(retry.text, opts.schema);
@@ -165,14 +168,14 @@ async function http(url: string, init: RequestInit & { timeoutMs?: number }): Pr
 // provider (a changed address could otherwise send the key anywhere).
 const base = (c: Connection) => ((c.provider === "openai-compatible" ? c.baseUrl?.trim() : "") || PROVIDERS[c.provider].defaultBaseUrl || "").replace(/\/$/, "");
 
-async function call(conn: Connection, system: string, prompt: string, files: string[], schema: object, timeoutMs?: number): Promise<Raw> {
+async function call(conn: Connection, system: string, prompt: string, files: string[], schema: object, timeoutMs?: number, effort?: string): Promise<Raw> {
   const parts = filesToParts(files);
-  if (conn.provider === "anthropic") return anthropic(conn, system, prompt, parts, schema, timeoutMs);
+  if (conn.provider === "anthropic") return anthropic(conn, system, prompt, parts, schema, timeoutMs, effort);
   if (conn.provider === "gemini") return gemini(conn, system, prompt, parts, schema, timeoutMs);
   return openai(conn, system, prompt, parts, schema, timeoutMs);
 }
 
-async function anthropic(conn: Connection, system: string, prompt: string, parts: Part[], schema: object, timeoutMs?: number): Promise<Raw> {
+async function anthropic(conn: Connection, system: string, prompt: string, parts: Part[], schema: object, timeoutMs?: number, effort?: string): Promise<Raw> {
   const content = [
     ...parts.map((p) =>
       p.kind === "text"
@@ -181,27 +184,40 @@ async function anthropic(conn: Connection, system: string, prompt: string, parts
           ? { type: "document", source: { type: "base64", media_type: p.mime, data: p.b64 } }
           : { type: "image", source: { type: "base64", media_type: p.mime, data: p.b64 } },
     ),
-    { type: "text", text: prompt },
+    { type: "text", text: `${prompt}\n\nGive your answer by calling the submit tool.` },
   ];
-  const j = await http(`${base(conn)}/v1/messages`, {
-    method: "POST",
-    timeoutMs,
-    headers: { "content-type": "application/json", "x-api-key": conn.apiKey!, "anthropic-version": "2023-06-01" },
-    body: JSON.stringify({
-      model: conn.model,
-      max_tokens: 20000,
-      system,
-      messages: [{ role: "user", content }],
-      // a forced tool call is the most reliable way to get schema-shaped JSON from the Messages API
-      tools: [{ name: "submit", description: "Submit the answer.", input_schema: schema }],
-      tool_choice: { type: "tool", name: "submit" },
-    }),
-  });
+  const body = {
+    model: conn.model,
+    max_tokens: 32000,
+    system,
+    messages: [{ role: "user", content }],
+    // the submit tool carries the schema-shaped answer; current models don't accept a forced tool choice, and an answer
+    // given as plain text still goes through parseJson (and its one retry)
+    tools: [{ name: "submit", description: "Submit the answer.", input_schema: schema }],
+    tool_choice: { type: "auto" },
+  };
+  const send = (b: object) =>
+    http(`${base(conn)}/v1/messages`, {
+      method: "POST",
+      timeoutMs,
+      headers: { "content-type": "application/json", "x-api-key": conn.apiKey!, "anthropic-version": "2023-06-01" },
+      body: JSON.stringify(b),
+    });
+  let j: Record<string, unknown>;
+  try {
+    // think first, like Claude Code does (most of a good design is the thinking)
+    j = await send({ ...body, thinking: { type: "adaptive" }, ...(effort ? { output_config: { effort } } : {}) });
+  } catch (e) {
+    // older models don't take adaptive thinking or effort: ask again without them
+    if ((e as { status?: number }).status !== 400 || !/thinking|effort|output_config/i.test((e as Error).message)) throw e;
+    j = await send(body);
+  }
+  if (j.stop_reason === "refusal") throw new Error("Claude declined this request");
   const blocks = (j.content as { type: string; input?: unknown; text?: string }[]) ?? [];
   const tool = blocks.find((b) => b.type === "tool_use");
   const u = (j.usage ?? {}) as Record<string, number>;
   return {
-    text: tool ? JSON.stringify(tool.input) : blocks.map((b) => b.text ?? "").join(""),
+    text: tool ? JSON.stringify(tool.input) : blocks.map((b) => (b.type === "text" ? b.text ?? "" : "")).join(""),
     usage: { input: u.input_tokens ?? 0, output: u.output_tokens ?? 0, cacheRead: u.cache_read_input_tokens ?? 0, cacheWrite: u.cache_creation_input_tokens ?? 0 },
   };
 }
