@@ -6,6 +6,7 @@ import { renderDocument } from "@/lib/render";
 import { screenshot } from "@/lib/export";
 import { originOf } from "@/lib/request";
 import { pool } from "@/lib/backup";
+import { hosted } from "@/lib/host";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -23,7 +24,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/designs/[id]/zip
   const zip = new JSZip();
   const body = d.body;
   const jobs = sizes.flatMap((size) => settings.variations.map((variation) => ({ size, variation })));
-  await pool(jobs, process.env.VERCEL ? 2 : 4, async ({ size, variation }) => {
+  await pool(jobs, hosted ? 2 : 4, async ({ size, variation }) => {
     const html = await renderDocument({ brand: d.brand, templateId: body.templateId ?? "", inline: inlineOf(d), data: body.data, size, variation, baseUrl: originOf(req), styles: d.styles, extras: d.extras, fields: d.fields });
     const img = await screenshot(html, size.width, size.height, { format, scale: settings.exportScale, quality: settings.jpgQuality });
     const folder = sizes.length > 1 ? `${size.label.replace(/[^\w]+/g, "-")}-${size.width}x${size.height}/` : "";

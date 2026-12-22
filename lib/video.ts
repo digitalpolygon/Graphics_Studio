@@ -9,6 +9,7 @@ import { context, screenshot } from "./export";
 import { renderDocument } from "./render";
 import { storage } from "./storage";
 import { H, W, scenePage, type CaptionStyle, type Fit, type Layout, type Motion, type ScenePage } from "./videoScenes";
+import { hosted } from "./host";
 
 /**
  * Videos: short 9:16 motion graphics made from images, History posts and video clips, with a branded intro and outro,
@@ -66,7 +67,8 @@ export type Video = {
 export type VideoSummary = Pick<Video, "id" | "title" | "brand" | "createdAt" | "updatedAt" | "render"> & { scenes: number; cover?: SceneSource };
 
 const file = (id: string) => `${VIDEOS}/${path.basename(id)}.json`;
-export const canRender = !process.env.VERCEL;
+// rendering needs ffmpeg, which hosting platforms don't have
+export const canRender = !hosted;
 
 export function newVideo(brand: string, title = "Untitled video"): Video {
   const now = new Date().toISOString();

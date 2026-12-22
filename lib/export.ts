@@ -2,6 +2,7 @@ import type { Browser, BrowserContext, Page } from "playwright";
 import { runAudit, type AuditIssue } from "./audit";
 import { keys } from "./config";
 import { mimeOf, storage } from "./storage";
+import { hosted } from "./host";
 
 // One headless Chromium shared across requests (kept on globalThis so dev hot-reloads don't leak browsers).
 const g = globalThis as unknown as { __browser?: Promise<Browser> };
@@ -9,8 +10,8 @@ const g = globalThis as unknown as { __browser?: Promise<Browser> };
 // Playwright is loaded on first use, so a problem loading it shows up as a readable error from the route.
 async function launch(): Promise<Browser> {
   const { chromium } = await import("playwright");
-  if (!process.env.VERCEL) return chromium.launch();
-  // Vercel's servers have no browser installed: use the serverless build of Chromium
+  if (!hosted) return chromium.launch();
+  // hosting platforms (Vercel, Pantheon) have no browser installed: use the serverless build of Chromium
   const { default: serverless } = await import("@sparticuz/chromium");
   return chromium.launch({ args: serverless.args, executablePath: await serverless.executablePath(), headless: true });
 }
@@ -47,9 +48,9 @@ async function discard() {
   await b?.then((x) => x.close()).catch(() => {});
 }
 
-// On Vercel each render gets its own browser, closed afterwards: serverless Chromium runs as one process and a reused
+// When hosted each render gets its own browser, closed afterwards: serverless Chromium runs as one process and a reused
 // one can stop responding after its first page (the next request then hangs until the function times out).
-const ownBrowser = !!process.env.VERCEL;
+const ownBrowser = hosted;
 const RENDER_TIMEOUT = 45_000;
 
 function within<T>(p: Promise<T>, ms: number): Promise<T> {

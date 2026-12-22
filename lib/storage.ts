@@ -12,13 +12,14 @@ import {
   type S3ServiceException,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { hosted } from "./host";
 
 /**
  * Where everything the app saves lives. Every file is addressed by a key: its path relative to the project
  * folder, e.g. "data/designs/2026-11-07-0c36a4.json" or "assets/brands/acme/logo.svg".
  *
  * - "fs"   (default, local): keys are files in the project folder, exactly as before.
- * - "blob" (on Vercel when R2_BUCKET etc. are set, or anywhere with STUDIO_STORAGE=blob): keys are private objects in a
+ * - "blob" (hosted, i.e. on Vercel or Pantheon, when R2_BUCKET etc. are set, or anywhere with STUDIO_STORAGE=blob): keys are private objects in a
  *   Cloudflare R2 bucket (or any S3-compatible store, via S3_ENDPOINT).
  *   The files that ship with the app (brands, config, prompts, templates, assets, reference designs) stay readable
  *   as defaults until they're saved over; deleting one records it in _meta/removed.json so it stays deleted.
@@ -27,7 +28,7 @@ const ROOT = process.cwd();
 export type Entry = { key: string; size: number; mtime: string };
 export type StorageKind = "fs" | "blob";
 
-export const storageKind: StorageKind = (process.env.STUDIO_STORAGE as StorageKind) || (process.env.R2_BUCKET && process.env.VERCEL ? "blob" : "fs");
+export const storageKind: StorageKind = (process.env.STUDIO_STORAGE as StorageKind) || (process.env.R2_BUCKET && hosted ? "blob" : "fs");
 const blob = storageKind === "blob";
 
 /** The R2 bucket: where the app saves on Vercel; on a computer, where "Push to live" sends local work (lib/sync.ts). */
