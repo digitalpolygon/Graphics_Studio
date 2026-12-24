@@ -19,9 +19,16 @@ export type RenderRequest = {
   fields?: BoundField[];
 };
 
-/** Origin the browser (and Playwright) should load assets from. */
+/**
+ * Origin the browser (and Playwright) should load assets from. Behind a hosting platform's proxy `next start` sees
+ * http://localhost:<port>, so the public address comes from the headers the proxy forwards.
+ */
 export function originOf(req: Request) {
-  return new URL(req.url).origin;
+  const url = new URL(req.url);
+  const first = (name: string) => req.headers.get(name)?.split(",")[0].trim();
+  const host = first("x-forwarded-host") || first("host") || url.host;
+  const proto = first("x-forwarded-proto") || url.protocol.slice(0, -1);
+  return /^https?$/.test(proto) && /^[\w.-]+(:\d+)?$/.test(host) ? `${proto}://${host}` : url.origin;
 }
 
 export async function toRenderInput(body: RenderRequest, req: Request): Promise<RenderInput> {
