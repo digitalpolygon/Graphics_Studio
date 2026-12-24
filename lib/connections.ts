@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { keys } from "./config";
+import { hosted } from "./host";
 import { storage } from "./storage";
 
 /**
@@ -63,7 +64,8 @@ export const saveConnections = (file: ConnectionsFile) => storage.write(FILE, JS
 /** Connections to try, in order: the requested one first, then (with fallback on) every other enabled one. */
 export async function connectionOrder(preferred?: string): Promise<Connection[]> {
   const { connections, fallback } = await getConnections();
-  const usable = connections.filter((c) => c.enabled && (!PROVIDERS[c.provider].needsKey || c.apiKey));
+  // Claude Code is a CLI on your own computer: Vercel and Pantheon don't have it, so hosted sites skip it
+  const usable = connections.filter((c) => c.enabled && (!PROVIDERS[c.provider].needsKey || c.apiKey) && !(hosted && c.provider === "claude-code"));
   const first = (preferred && usable.find((c) => c.id === preferred)) || usable[0];
   if (!first) return [];
   return fallback ? [first, ...usable.filter((c) => c !== first)] : [first];

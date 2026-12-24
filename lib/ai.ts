@@ -3,6 +3,7 @@ import path from "node:path";
 import { runClaude } from "./claude";
 import { promptKey } from "./config";
 import { PROVIDERS, connectionOrder, getConnections, type Connection } from "./connections";
+import { hosted } from "./host";
 import { storage } from "./storage";
 import { logCall, type CallUsage } from "./usage";
 
@@ -34,7 +35,10 @@ export type AIResult<T> = { output: T; usage: CallUsage; connection: Connection;
 
 export async function runAI<T>(opts: AIOptions): Promise<AIResult<T>> {
   const order = await connectionOrder(opts.connectionId);
-  if (!order.length) throw new Error("No AI is connected. Add one in Settings → Connections.");
+  if (!order.length)
+    throw new Error(hosted
+      ? "No AI is connected for this site. Claude Code only works on your own computer: add a Claude (Anthropic API) connection in Settings → Connections, or set ANTHROPIC_API_KEY for this environment."
+      : "No AI is connected. Add one in Settings → Connections.");
   const notes: string[] = [];
   let lastError: Error | null = null;
   for (const conn of order) {
